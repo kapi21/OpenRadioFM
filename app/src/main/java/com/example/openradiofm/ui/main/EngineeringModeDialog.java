@@ -169,7 +169,7 @@ public class EngineeringModeDialog extends Dialog {
 
         if (swMt8163McuDirect != null) {
             boolean enabled = false;
-            try { enabled = mPrefs.getBoolean("pref_mt8163_mcu_direct", false); }
+            try { enabled = mPrefs.getBoolean("pref_mt8163_mcu_direct", true); } // v6: por defecto ON
             catch (Exception ignored) {}
             swMt8163McuDirect.setChecked(enabled);
             swMt8163McuDirect.setOnCheckedChangeListener((btn, checked) -> {

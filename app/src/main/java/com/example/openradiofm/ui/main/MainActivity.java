@@ -250,6 +250,8 @@ public class MainActivity extends AppCompatActivity implements RadioUiHost {
     public void requestHcnBindWithMediaSessionHandoff(String reasonForLog) {
         if (mMode != FmMode.FM_MT8163 || mServiceController == null) return;
         if (mRadioService != null) return;
+        // v6: modo directo (fmradio + puente): no hay bind a com.hcn.autoradio.
+        if (com.example.openradiofm.data.source.MT8163Engine.isDirectModeEnabled(mPrefs)) return;
         try {
             android.util.Log.i(TAG, "MT8163: handoff MediaSession antes de bind HCN (" + reasonForLog + ")");
             Intent h = new Intent(this, RadioMediaService.class);
@@ -1073,6 +1075,7 @@ public class MainActivity extends AppCompatActivity implements RadioUiHost {
 
             if (mEngine instanceof com.example.openradiofm.data.source.MT8163Engine) {
                 RadioServiceController.registerSharedMt8163Engine(mEngine);
+                runOnUiThread(() -> requestMt8163MicPermissionIfNeeded());
             }
 
             if (mEngine instanceof K706Engine) {
@@ -2644,6 +2647,30 @@ public class MainActivity extends AppCompatActivity implements RadioUiHost {
             return;
         }
         requestPermissions(new String[]{Manifest.permission.READ_PHONE_STATE}, IntentRouter.REQ_READ_PHONE_STATE_K706);
+    }
+
+    /** v6: se pregunta como mucho una vez por arranque del proceso. */
+    private static boolean sMt8163MicAsked;
+
+    /**
+     * v6 MT8163 modo directo: sin la app OEM el FM suena a través del puente (AudioRecord del sintonizador),
+     * que necesita el permiso de micrófono. Se explica antes de que Android lo pida.
+     */
+    private void requestMt8163MicPermissionIfNeeded() {
+        if (isFinishing() || isDestroyed()) return;
+        if (!(mEngine instanceof com.example.openradiofm.data.source.MT8163Engine)) return;
+        if (!((com.example.openradiofm.data.source.MT8163Engine) mEngine).isFmAudioBridgeMode()) return;
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.M) return;
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) return;
+        if (sMt8163MicAsked) return;
+        sMt8163MicAsked = true;
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(R.string.mt8163_mic_permission_title)
+                .setMessage(R.string.mt8163_mic_permission_msg)
+                .setPositiveButton(android.R.string.ok, (d, w) -> requestPermissions(
+                        new String[]{Manifest.permission.RECORD_AUDIO}, IntentRouter.REQ_RECORD_AUDIO_MT8163))
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
     @Override

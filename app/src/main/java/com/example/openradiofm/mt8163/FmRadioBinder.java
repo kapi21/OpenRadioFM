@@ -37,6 +37,24 @@ public final class FmRadioBinder {
 
     private IBinder mBinder;
 
+    /** @return true si este HU publica el servicio {@code fmradio} (sin conectarse). */
+    public static boolean isServiceAvailable() {
+        return new FmRadioBinder().connect();
+    }
+
+    /**
+     * {@code fmradio} vive en system_server: si muere, Android entero se reinicia y nuestro proceso con él.
+     * Solo lo registramos en el log para diagnóstico.
+     */
+    public void logDeath() {
+        IBinder b = mBinder;
+        if (b == null) return;
+        try {
+            b.linkToDeath(() -> Log.e(TAG, "fmradio ha muerto (reinicio de system_server)"), 0);
+        } catch (Throwable ignored) {
+        }
+    }
+
     /** @return true si el servicio {@code fmradio} existe en este HU. */
     public boolean connect() {
         try {

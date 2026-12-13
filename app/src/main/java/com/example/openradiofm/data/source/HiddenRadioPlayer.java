@@ -294,6 +294,26 @@ public class HiddenRadioPlayer {
      * aunque el servicio HCN {@code getCurrentBand()} devuelva 0. Mapea a índice de banda de la app:
      * 0=FM1, 1=FM2, 2=FM3, 3=AM1, 4=AM2; {@code -1} si no se reconoce.
      */
+    /** v6: frecuencia (kHz) de un RadioInfo del evento 1, o -1. */
+    public static int readRadioInfoFreq(Object radioInfo) {
+        if (radioInfo == null) return -1;
+        try {
+            return radioInfo.getClass().getField("mFreq").getInt(radioInfo);
+        } catch (Exception e) {
+            return -1;
+        }
+    }
+
+    /** v6: estéreo de un RadioInfo del evento 1, o null si no se puede leer. */
+    public static Boolean readRadioInfoStereo(Object radioInfo) {
+        if (radioInfo == null) return null;
+        try {
+            return radioInfo.getClass().getField("mIsStereo").getBoolean(radioInfo);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     public int readAppBandIndexFromRadioInfo(Object radioInfo) {
         if (radioInfo == null) return -1;
         Object uiBandObj = null;

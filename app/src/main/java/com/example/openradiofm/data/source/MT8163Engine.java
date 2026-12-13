@@ -47,6 +47,44 @@ public class MT8163Engine implements RadioEngine {
     private boolean mExternalService = false;
     /** true: no usar FMPlugService (com.hcn.autoradio); controlar vía RadioPlayer directo. */
     private boolean mPreferDirectRadioPlayer = false;
+
+    /** v6: clave del modo directo (sin app OEM). Por defecto ACTIVADO desde 6.0. */
+    public static final String PREF_MCU_DIRECT = "pref_mt8163_mcu_direct";
+    /** true si este HU no publica {@code fmradio}: el modo directo es imposible y se usa la app OEM. */
+    private static volatile boolean sDirectUnavailable;
+    /** Cliente binder directo de fmradio (solo modo directo). */
+    private com.example.openradiofm.mt8163.FmRadioBinder mFmBinder;
+    /** Último estéreo notificado por el evento RadioInfo (modo directo). */
+    private Boolean mLastEventStereo;
+
+    /**
+     * v6: única forma de saber si MT8163 va en modo directo (fmradio + puente de audio, sin com.hcn.autoradio).
+     * Activado por defecto; se desactiva solo si el usuario lo apaga o el HU no tiene {@code fmradio}.
+     */
+    public static boolean isDirectModeEnabled(android.content.SharedPreferences prefs) {
+        if (sDirectUnavailable) return false;
+        try {
+            return prefs == null || prefs.getBoolean(PREF_MCU_DIRECT, true);
+        } catch (Exception e) {
+            return true;
+        }
+    }
+
+    public static boolean isDirectModeEnabled(Context context) {
+        if (context == null) return !sDirectUnavailable;
+        return isDirectModeEnabled(context.getSharedPreferences("RadioPresets", Context.MODE_PRIVATE));
+    }
+
+    /** true si el modo directo está pedido y el HU publica fmradio (comprobación sin crear el motor). */
+    public static boolean canStartDirect(android.content.SharedPreferences prefs) {
+        if (!isDirectModeEnabled(prefs)) return false;
+        if (!com.example.openradiofm.mt8163.FmRadioBinder.isServiceAvailable()) {
+            sDirectUnavailable = true;
+            Log.w(TAG, "fmradio no disponible en este HU: modo directo desactivado (se usará com.hcn.autoradio)");
+            return false;
+        }
+        return true;
+    }
     /** Evita doble {@link #init(Context)} (p. ej. MainActivity.onEngineReady con freq 0 tras init en onServiceConnected). */
     private boolean mInitCompleted = false;
     /**
@@ -389,13 +427,19 @@ public class MT8163Engine implements RadioEngine {
         } catch (Exception ignored) {
         }
 
-        // Preferencia: “MCU first” (sin dependencia del servicio com.hcn.autoradio).
-        try {
-            mPreferDirectRadioPlayer = context
-                    .getSharedPreferences("RadioPresets", android.content.Context.MODE_PRIVATE)
-                    .getBoolean("pref_mt8163_mcu_direct", false);
-        } catch (Exception ignored) {
-            mPreferDirectRadioPlayer = false;
+        // v6: modo directo (fmradio + puente de audio, sin com.hcn.autoradio) por defecto.
+        mPreferDirectRadioPlayer = isDirectModeEnabled(context);
+        if (mPreferDirectRadioPlayer) {
+            mFmBinder = new com.example.openradiofm.mt8163.FmRadioBinder();
+            if (mFmBinder.connect()) {
+                mFmBinder.logDeath();
+                Log.i(TAG, "MT8163 modo directo: fmradio conectado (sin com.hcn.autoradio)");
+            } else {
+                sDirectUnavailable = true;
+                mPreferDirectRadioPlayer = false;
+                mFmBinder = null;
+                Log.w(TAG, "MT8163: fmradio no disponible; vuelta al modo com.hcn.autoradio");
+            }
         }
 
         // 1. Conectar con servicio HCN del sistema (tune, seek, band)
@@ -442,6 +486,19 @@ public class MT8163Engine implements RadioEngine {
 
             @Override
             public void onRawEvent(int code, Object info, String str) {
+                // v6 (modo directo): el evento 1 trae frecuencia y estéreo al momento; no esperar al polling.
+                if (code == 1 && info != null && mPreferDirectRadioPlayer && !mIsOnlineStreamingActive) {
+                    int f = HiddenRadioPlayer.readRadioInfoFreq(info);
+                    if (f > 0 && f != mLastPolledFreq) {
+                        mLastPolledFreq = f;
+                        if (mCallback != null) mCallback.onFrequencyChanged(f);
+                    }
+                    Boolean st = HiddenRadioPlayer.readRadioInfoStereo(info);
+                    if (st != null && !st.equals(mLastEventStereo)) {
+                        mLastEventStereo = st;
+                        if (mCallback != null) mCallback.onStereoChanged(st);
+                    }
+                }
                 // Código 1: RadioInfo con mUiBand (FM-1…); el AIDL a menudo no notifica banda o devuelve 0.
                 if (code == 1 && info != null && mHiddenPlayer != null) {
                     int b = mHiddenPlayer.readAppBandIndexFromRadioInfo(info);
@@ -708,6 +765,11 @@ public class MT8163Engine implements RadioEngine {
     @Override
     public int getCurrentFreq() {
         if (mIsOnlineStreamingActive && mLastPolledFreq > 0) return mLastPolledFreq;
+        if (mPreferDirectRadioPlayer && mFmBinder != null) {
+            // v6: entero directo del servicio (antes se parseaba RadioInfo.toString()).
+            int f = mFmBinder.getFreq();
+            if (f > 0) return f;
+        }
         if (mPreferDirectRadioPlayer && mHiddenPlayer != null) {
             Integer f = mHiddenPlayer.getCurrentFreqKhz();
             if (f != null && f > 0) return f;
@@ -843,6 +905,8 @@ public class MT8163Engine implements RadioEngine {
 
     @Override
     public void stopScan() {
+        // Modo directo: el autoscan es software (ScanManager); no hay scan OEM que parar.
+        if (mPreferDirectRadioPlayer) return;
         if (mService == null) return;
         try { 
             mService.onPSEvent(); 

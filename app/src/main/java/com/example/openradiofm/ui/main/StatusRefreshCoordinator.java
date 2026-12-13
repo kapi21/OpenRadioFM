@@ -46,7 +46,7 @@ public class StatusRefreshCoordinator {
             ("MTK8259_8667".equals(mHost.getRadioEngine().getEngineName()) ||
              ("MT8163".equals(mHost.getRadioEngine().getEngineName())
                      && (mHost.getRadioPresets().getBoolean("pref_mt8163_global_stream_mute", true)
-                     || mHost.getRadioPresets().getBoolean("pref_mt8163_mcu_direct", false))))) {
+                     || com.example.openradiofm.data.source.MT8163Engine.isDirectModeEnabled(mHost.getRadioPresets()))))) {
             AudioManager am = (AudioManager) mHost.getHostContext().getSystemService(Context.AUDIO_SERVICE);
             if (am != null) {
                 boolean isSystemMuted;

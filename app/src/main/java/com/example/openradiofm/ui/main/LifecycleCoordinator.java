@@ -32,8 +32,10 @@ public class LifecycleCoordinator {
         }
 
         // Re-conectar si la app vuelve al frente y el servicio nativo fue matado
+        // v6: en modo directo nunca hay servicio HCN; no despertar com.hcn.autoradio en cada onResume.
         if (mHost.getRadioService() == null && mHost.getFmMode() == MainActivity.FmMode.FM_MT8163
-                && mHost.getServiceController() != null) {
+                && mHost.getServiceController() != null
+                && !MT8163Engine.isDirectModeEnabled(mHost.getRadioPresets())) {
             // Cold start: si el bind a HCN está en vuelo, NO hacer handoff/wake (se confunde con force-stop)
             // y mete jank en el primer render.
             if (RadioServiceController.isMt8163HcnBindInFlight()) {

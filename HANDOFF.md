@@ -12,7 +12,14 @@ _Última actualización: 2026-12-13 (noche) — arranque de la v6: auditoría + 
   APK: `_RELEASES/OpenRadioFM — v6.0-alpha3-mt8163bridge-TEST.apk`. El cierre forzado al volver de streaming lo
   provocaba la app OEM (SourceService la mata/nos mata al cambiar de reproductor); sin ella no ocurre.
   Pendiente: indicador estéreo marca mono (`en_stereo:true`, `Stereo:false`) en 91.3.
-- Siguiente: `MT8163DirectEngine` (fmradio + puente) como motor seleccionable; luego arreglos baratos de la auditoría
+- **alpha4 (`6.0-alpha4-mt8163direct`, sin probar en HU):** modo directo **por defecto** en MT8163; el motor se crea
+  sin bind a `com.hcn.autoradio` (`RadioServiceController.start`, dentro del cerrojo del motor compartido) y
+  `LifecycleCoordinator.onResume` ya no la despierta. Si el HU no tiene `fmradio`, vuelve solo al modo OEM.
+  Permiso de micrófono pedido al arrancar con explicación. Frecuencia por `FmRadioBinder.getFreq()`, frecuencia y
+  estéreo al momento por el evento RadioInfo. APK: `_RELEASES/OpenRadioFM — v6.0-alpha4-mt8163direct-TEST.apk`.
+  Al probar: confirmar en logcat que NO aparece `Start proc ...com.hcn.autoradio` al abrir la app.
+  Cadenas del permiso solo en es/en (resto de idiomas cae a español).
+- Siguiente tras validar alpha4: arreglos baratos de la auditoría
   (fuga de `RadioRepository` en `MainActivity:986`, mapeo `pref_radio_engine`).
 - Volcado del framework y log de la app OEM: `..\02_DISPOSITIVOS\Mt8163_RE\framework_2026-12-13\`.
 

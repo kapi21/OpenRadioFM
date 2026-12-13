@@ -146,7 +146,7 @@ public class PlaybackManager {
             boolean allowGlobal = prefs.getBoolean("pref_mt8163_global_stream_mute", true);
             // Sin HCN (MCU direct), muchos firmwares ignoran fm_mute/hcn_fm_mute en el HAL;
             // STREAM_MUSIC es a menudo el único mute audible desde la app.
-            boolean mcuDirect = prefs.getBoolean("pref_mt8163_mcu_direct", false);
+            boolean mcuDirect = MT8163Engine.isDirectModeEnabled(prefs);
             boolean useStreamMute = allowGlobal || mcuDirect;
             // v6: con el puente FM el mute ya es limpio (se para la captura); no bajar volúmenes del sistema.
             // Si quedaron volúmenes guardados de un mute anterior, la rama else los restaura.

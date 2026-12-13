@@ -17,6 +17,8 @@ public final class IntentRouter {
     public static final int REQ_STORAGE_IMPORT_EXPORT = 1001;
     /** Silenciar FM en llamadas (K706): {@link android.Manifest.permission#READ_PHONE_STATE} */
     public static final int REQ_READ_PHONE_STATE_K706 = 1003;
+    /** v6: micrófono para el puente de audio FM de MT8163 (modo directo). */
+    public static final int REQ_RECORD_AUDIO_MT8163 = 1004;
 
     private IntentRouter() {}
 
@@ -120,6 +122,15 @@ public final class IntentRouter {
                 a.showToast(a.getString(R.string.toast_phone_mute_on_call));
             } else {
                 a.showToast(a.getString(R.string.toast_phone_no_permission_fm));
+            }
+        } else if (requestCode == REQ_RECORD_AUDIO_MT8163) {
+            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                // Arranca el puente si la radio no está en mute (switchToFmAudio lo respeta).
+                if (a.mEngine instanceof com.example.openradiofm.data.source.MT8163Engine) {
+                    a.mEngine.switchToFmAudio();
+                }
+            } else {
+                a.showToast(a.getString(R.string.toast_mt8163_mic_denied));
             }
         }
     }

@@ -454,6 +454,21 @@ public class RadioServiceController {
                     }
                     return;
                 }
+                // v6: modo directo (fmradio + puente de audio). No se hace bind a com.hcn.autoradio: despertarla
+                // solo sirve para que SourceService la mate al arrancar nuestro audio (o nos mate a nosotros).
+                // Dentro del cerrojo: Activity y servicio tienen cada uno su controller y no deben crear dos motores.
+                if (MT8163Engine.canStartDirect(mPrefs)) {
+                    Log.i(TAG, "=> MT8163 modo directo: motor sin com.hcn.autoradio");
+                    MT8163Engine engine = new MT8163Engine();
+                    if (engine.init(mContext.getApplicationContext())) {
+                        sSharedLocalEngine = engine;
+                        if (mListener != null) {
+                            mListener.onEngineReady(engine);
+                        }
+                        return;
+                    }
+                    Log.w(TAG, "MT8163 modo directo: init falló; se intenta el modo com.hcn.autoradio");
+                }
             }
             synchronized (sMt8163StartLock) {
                 if (sMt8163BindInFlight) {

@@ -129,8 +129,7 @@ public final class StreamingUiCoordinator {
                 try {
                     boolean mcuDirect = false;
                     try {
-                        mcuDirect = a.getSharedPreferences("RadioPresets", Context.MODE_PRIVATE)
-                                .getBoolean("pref_mt8163_mcu_direct", false);
+                        mcuDirect = com.example.openradiofm.data.source.MT8163Engine.isDirectModeEnabled(a);
                     } catch (Exception ignored) {}
                     if (!mcuDirect) {
                         android.content.Intent wakeIntent = new android.content.Intent("com.hcn.autoradio.FMRADIO_START");
