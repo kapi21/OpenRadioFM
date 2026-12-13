@@ -139,3 +139,6 @@ INFORMES/
 
 # === Kotlin ===
 .kotlin/
+
+# Archivo local (iconos movidos desde la raíz)
+/_ARCHIVO/iconos/

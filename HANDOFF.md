@@ -3,7 +3,7 @@
 _Última actualización: 2026-11-19 (cierre sesión)_
 
 Workspace `K706_RE`: RE/firmware de autoradios Android. Trabajo activo: **OpenRadioFM**.
-Otros handoffs (no activos): `Junsun V9 Plus/README_SPD_HANDOFF.md`, `HANDOFF_K706_ROOT.md`, `_DOCS/` (histórico).
+Otros handoffs (no activos): `Junsun V9 Plus/README_SPD_HANDOFF.md`, `HANDOFF_K706_ROOT.md`, `_ARCHIVO/handoffs-historicos/`, `_DOCS/` (histórico).
 
 ## Objetivo actual
 Seguimiento post-release **v5.8**: feedback de hardware y bugs menores. No regenerar APK solo por créditos About (decisión 19/11: mantener así).
@@ -54,7 +54,7 @@ Seguimiento post-release **v5.8**: feedback de hardware y bugs menores. No regen
 |-----|------|
 | **Release v5.8** | `OpenRadioFM\_RELEASES\OpenRadioFM — v5.8.apk` |
 | Histórico v5.7 | `OpenRadioFM\_RELEASES\OpenRadioFM — v5.7.apk` |
-| Test pre-5.8 MT8163 | `K706_RE\MT8163_test\OpenRadioFM-5.7.9-mt8163mute-TEST.apk` |
+| Test pre-5.8 MT8163 | `K706_RE\02_DISPOSITIVOS\MT8163_test\OpenRadioFM-5.7.9-mt8163mute-TEST.apk` |
 
 ## Archivos clave
 - PowerOff / mute: `MainActivity`, `PlaybackManager`, `MT8163Engine`
