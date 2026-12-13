@@ -538,11 +538,13 @@ public class RadioServiceController {
                     break;
             }
 
+            // targetIdx 7 = motor TS (no es un proveedor AIDL): antes quedaba dentro del if de límites (solo hay 5)
+            // y nunca se ejecutaba.
+            if (targetIdx == 7) {
+                tryStartTsEngine();
+                return;
+            }
             if (targetIdx >= 0 && targetIdx < allProviders.length) {
-                if (targetIdx == 7) {
-                   tryStartTsEngine();
-                   return;
-                }
                 if (bindToProvider(allProviders[targetIdx])) {
                     Log.d(TAG, "Forzando motor manual índice: " + engineIdx + " (Provider " + targetIdx + ")");
                     return;

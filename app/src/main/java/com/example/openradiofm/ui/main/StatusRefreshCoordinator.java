@@ -48,7 +48,10 @@ public class StatusRefreshCoordinator {
                      && (mHost.getRadioPresets().getBoolean("pref_mt8163_global_stream_mute", true)
                      || com.example.openradiofm.data.source.MT8163Engine.isDirectModeEnabled(mHost.getRadioPresets()))))) {
             AudioManager am = (AudioManager) mHost.getHostContext().getSystemService(Context.AUDIO_SERVICE);
-            if (am != null) {
+            // v6: con el puente FM el mute no toca STREAM_MUSIC; compararlo con el sistema lo desharía cada tick.
+            boolean bridgeMute = mHost.getRadioEngine() instanceof com.example.openradiofm.data.source.MT8163Engine
+                    && ((com.example.openradiofm.data.source.MT8163Engine) mHost.getRadioEngine()).isFmAudioBridgeMode();
+            if (am != null && !bridgeMute) {
                 boolean isSystemMuted;
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                     boolean muteFlag = am.isStreamMute(AudioManager.STREAM_MUSIC);

@@ -311,9 +311,9 @@ public class RadioMediaService extends MediaBrowserServiceCompat {
         // K706 OEM: escuchar eventos reales de AudioFocus del SoC para sincronizar MediaSession
         try {
             IntentFilter f = new IntentFilter(K706RadioManager.ACTION_OEM_AUDIO_FOCUS);
-            // Emisor: firmware OEM (otra app/sistema) → exportado.
+            // Emisor: nuestro propio K706RadioManager (con setPackage) → no exportado.
             androidx.core.content.ContextCompat.registerReceiver(this, mOemFocusReceiver, f,
-                    androidx.core.content.ContextCompat.RECEIVER_EXPORTED);
+                    androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED);
         } catch (Exception e) {
             Log.w(TAG, "No se pudo registrar mOemFocusReceiver", e);
         }

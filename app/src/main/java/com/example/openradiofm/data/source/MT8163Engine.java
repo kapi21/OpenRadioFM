@@ -42,7 +42,8 @@ public class MT8163Engine implements RadioEngine {
     private Context mContext;
     private IRadioServiceAPI mService;
     private HiddenRadioPlayer mHiddenPlayer;
-    private RadioEngineCallback mCallback;
+    /** volatile: se lee desde el hilo binder de RadioPlayer (evento 1) y release() lo anula desde UI. */
+    private volatile RadioEngineCallback mCallback;
     private boolean mBound = false;
     private boolean mExternalService = false;
     /** true: no usar FMPlugService (com.hcn.autoradio); controlar vía RadioPlayer directo. */
@@ -295,11 +296,11 @@ public class MT8163Engine implements RadioEngine {
     private HandlerThread mPollingThread;
     private Handler mPollingHandler;
     private Runnable mPollingRunnable;
-    private int mLastPolledFreq = -1;
+    private volatile int mLastPolledFreq = -1;
     private int mPollingTicks = 0;
     
     // V18.4: AudioFocus y Streaming Guard para MT8163
-    private boolean mIsOnlineStreamingActive = false;
+    private volatile boolean mIsOnlineStreamingActive = false;
     private android.media.AudioManager mAudioManager;
     
     public MT8163Engine() {}
@@ -488,15 +489,16 @@ public class MT8163Engine implements RadioEngine {
             public void onRawEvent(int code, Object info, String str) {
                 // v6 (modo directo): el evento 1 trae frecuencia y estéreo al momento; no esperar al polling.
                 if (code == 1 && info != null && mPreferDirectRadioPlayer && !mIsOnlineStreamingActive) {
+                    RadioEngineCallback cb = mCallback; // copia local: release() puede anularlo a la vez
                     int f = HiddenRadioPlayer.readRadioInfoFreq(info);
                     if (f > 0 && f != mLastPolledFreq) {
                         mLastPolledFreq = f;
-                        if (mCallback != null) mCallback.onFrequencyChanged(f);
+                        if (cb != null) cb.onFrequencyChanged(f);
                     }
                     Boolean st = HiddenRadioPlayer.readRadioInfoStereo(info);
                     if (st != null && !st.equals(mLastEventStereo)) {
                         mLastEventStereo = st;
-                        if (mCallback != null) mCallback.onStereoChanged(st);
+                        if (cb != null) cb.onStereoChanged(st);
                     }
                 }
                 // Código 1: RadioInfo con mUiBand (FM-1…); el AIDL a menudo no notifica banda o devuelve 0.
@@ -520,6 +522,15 @@ public class MT8163Engine implements RadioEngine {
 
         boolean rdsOk = mHiddenPlayer.init();
         Log.d(TAG, "HiddenRadioPlayer init: " + (rdsOk ? "OK" : "FAIL"));
+        if (mPreferDirectRadioPlayer && !rdsOk) {
+            // v6: en modo directo todos los controles pasan por android.radio.RadioPlayer. Sin él, este motor
+            // quedaría mudo y sin mandos: se marca el modo directo como no disponible y el llamante usa HCN.
+            Log.w(TAG, "MT8163 modo directo: RadioPlayer no disponible; vuelta al modo com.hcn.autoradio");
+            sDirectUnavailable = true;
+            mPreferDirectRadioPlayer = false;
+            try { mHiddenPlayer.release(); } catch (Exception ignored) {}
+            return false;
+        }
 
         // V18.4: Setup AudioFocus Listener (igual que en K706)
         mAudioManager = (android.media.AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
@@ -549,6 +560,10 @@ public class MT8163Engine implements RadioEngine {
                 mPollingHandler.removeCallbacks(mPollingRunnable);
             }
             return;
+        }
+        // v6: el puente es un singleton; si no se para, sigue sonando FM encima del motor siguiente.
+        if (mPreferDirectRadioPlayer) {
+            com.example.openradiofm.mt8163.FmAudioBridge.get().stop();
         }
 
         Log.d(TAG, "release(persist=false): Soltando recursos MT8163 y silenciando");
@@ -670,7 +685,10 @@ public class MT8163Engine implements RadioEngine {
         if (mPreferDirectRadioPlayer && mHiddenPlayer != null) {
             boolean ok = mHiddenPlayer.tune(freqKhz);
             if (ok) {
-                if (mCallback != null) mCallback.onFrequencyChanged(freqKhz);
+                // Anotarla para que el evento 1 que llega después no la repita (repetirla borraba el RDS).
+                mLastPolledFreq = freqKhz;
+                RadioEngineCallback cb = mCallback;
+                if (cb != null) cb.onFrequencyChanged(freqKhz);
                 return;
             }
         }

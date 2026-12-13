@@ -41,7 +41,12 @@ public final class FmAudioBridge {
 
     private volatile boolean mRunning;
     private volatile Listener mListener;
-    private Thread mThread;
+    /** Hilo vivo actual; cada hilo comprueba que sigue siendo él (un hilo viejo no puede parar a uno nuevo). */
+    private volatile Thread mThread;
+    /** Último hilo parado: start() espera a que suelte AudioRecord(1998) antes de abrir otro. */
+    private Thread mLastThread;
+    private volatile AudioRecord mRec;
+    private volatile AudioTrack mTrack;
 
     private FmAudioBridge() {}
 
@@ -51,23 +56,45 @@ public final class FmAudioBridge {
 
     public synchronized boolean start() {
         if (mRunning) return true;
+        Thread old = mLastThread;
+        if (old != null && old.isAlive()) {
+            // El hilo anterior aún tiene abierta la fuente 1998: un segundo AudioRecord fallaría.
+            try { old.join(600); } catch (InterruptedException ignored) { Thread.currentThread().interrupt(); }
+        }
         mRunning = true;
-        mThread = new Thread(this::loop, "FmAudioBridge");
-        mThread.start();
+        Thread t = new Thread(this::loop, "FmAudioBridge");
+        mThread = t;
+        t.start();
         return true;
     }
 
-    public synchronized void stop() {
-        mRunning = false;
-        Thread t = mThread;
-        mThread = null;
-        if (t != null) {
-            t.interrupt();
-            try { t.join(1000); } catch (InterruptedException ignored) { Thread.currentThread().interrupt(); }
+    /**
+     * Para el puente. Se llama desde el hilo UI: read()/write() son llamadas nativas que no atienden interrupt(),
+     * así que se desbloquean parando el AudioRecord y el AudioTrack desde aquí. El join es corto y sin cerrojo.
+     */
+    public void stop() {
+        Thread t;
+        synchronized (this) {
+            mRunning = false;
+            t = mThread;
+            mThread = null;
+            if (t != null) mLastThread = t;
+        }
+        AudioRecord r = mRec;
+        if (r != null) {
+            try { r.stop(); } catch (Throwable ignored) {}
+        }
+        AudioTrack tr = mTrack;
+        if (tr != null) {
+            try { tr.pause(); tr.flush(); } catch (Throwable ignored) {}
+        }
+        if (t != null && t != Thread.currentThread()) {
+            try { t.join(500); } catch (InterruptedException ignored) { Thread.currentThread().interrupt(); }
         }
     }
 
     private void loop() {
+        final Thread self = Thread.currentThread();
         Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO);
         AudioRecord rec = null;
         AudioTrack track = null;
@@ -85,11 +112,13 @@ public final class FmAudioBridge {
 
             rec = new AudioRecord(SOURCE_RADIO_TUNER, SAMPLE_RATE,
                     AudioFormat.CHANNEL_IN_STEREO, AudioFormat.ENCODING_PCM_16BIT, inBuf);
+            mRec = rec;
             if (rec.getState() != AudioRecord.STATE_INITIALIZED) {
                 fail("AudioRecord(1998) no inicializa (¿permiso RECORD_AUDIO o HAL sin FM?)");
                 return;
             }
             track = buildTrack(outBuf);
+            mTrack = track;
             if (track.getState() != AudioTrack.STATE_INITIALIZED) {
                 fail("AudioTrack no inicializa");
                 return;
@@ -107,8 +136,9 @@ public final class FmAudioBridge {
             long windowStart = System.currentTimeMillis();
             long bytes = 0;
             int peak = 0;
-            while (mRunning) {
+            while (mRunning && mThread == self) {
                 int n = rec.read(buf, 0, buf.length);
+                if (mThread != self) break; // stop() nos ha desbloqueado
                 if (n < 0) {
                     fail("AudioRecord.read error " + n);
                     return;
@@ -136,7 +166,15 @@ public final class FmAudioBridge {
             Log.e(TAG, "loop", t);
             fail(t.getClass().getSimpleName() + ": " + t.getMessage());
         } finally {
-            mRunning = false;
+            synchronized (this) {
+                // Solo si seguimos siendo el hilo activo (fin por error): no apagar un start() posterior.
+                if (mThread == self) {
+                    mThread = null;
+                    mRunning = false;
+                }
+            }
+            if (mRec == rec) mRec = null;
+            if (mTrack == track) mTrack = null;
             if (rec != null) {
                 try { rec.stop(); } catch (Throwable ignored) {}
                 rec.release();

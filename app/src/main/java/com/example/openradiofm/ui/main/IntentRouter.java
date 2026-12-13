@@ -124,7 +124,10 @@ public final class IntentRouter {
                 a.showToast(a.getString(R.string.toast_phone_no_permission_fm));
             }
         } else if (requestCode == REQ_RECORD_AUDIO_MT8163) {
-            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            if (grantResults.length == 0) {
+                // Cancelada por el sistema (había otra petición en curso): no es un «no» del usuario.
+                a.retryMt8163MicPermissionLater();
+            } else if (grantResults[0] == PackageManager.PERMISSION_GRANTED) {
                 // Arranca el puente si la radio no está en mute (switchToFmAudio lo respeta).
                 if (a.mEngine instanceof com.example.openradiofm.data.source.MT8163Engine) {
                     a.mEngine.switchToFmAudio();

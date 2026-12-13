@@ -65,7 +65,21 @@ public final class FmRadioBinder {
             Log.w(TAG, "connect: ServiceManager no accesible", t);
             mBinder = null;
         }
-        return mBinder != null && mBinder.isBinderAlive();
+        if (mBinder == null || !mBinder.isBinderAlive()) return false;
+        // v6: otro HU podría publicar un "fmradio" distinto (p. ej. MediaTek AOSP): comprobar la interfaz.
+        try {
+            String d = mBinder.getInterfaceDescriptor();
+            if (!DESCRIPTOR.equals(d)) {
+                Log.w(TAG, "connect: fmradio con otra interfaz (" + d + "); no es el de HCN/MT8163");
+                mBinder = null;
+                return false;
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "connect: no se pudo leer el descriptor de fmradio", t);
+            mBinder = null;
+            return false;
+        }
+        return true;
     }
 
     public boolean isConnected() {

@@ -252,6 +252,9 @@ public class MainActivity extends AppCompatActivity implements RadioUiHost {
         if (mRadioService != null) return;
         // v6: modo directo (fmradio + puente): no hay bind a com.hcn.autoradio.
         if (com.example.openradiofm.data.source.MT8163Engine.isDirectModeEnabled(mPrefs)) return;
+        // Puede haberse apagado la preferencia con el puente aún activo: manda el modo real del motor.
+        if (mEngine instanceof com.example.openradiofm.data.source.MT8163Engine
+                && ((com.example.openradiofm.data.source.MT8163Engine) mEngine).isFmAudioBridgeMode()) return;
         try {
             android.util.Log.i(TAG, "MT8163: handoff MediaSession antes de bind HCN (" + reasonForLog + ")");
             Intent h = new Intent(this, RadioMediaService.class);
@@ -987,15 +990,15 @@ public class MainActivity extends AppCompatActivity implements RadioUiHost {
                 // v6: onModeDetected llega varias veces por arranque (start + cada conexión de servicio).
                 // Antes se creaba un repositorio nuevo cada vez: 2 hilos de logos + un proceso «su» por llamada,
                 // sin cerrar nunca los anteriores. Ahora se reutiliza mientras no cambie el uso de root.
+                // No se sustituye nunca: PresetManager guarda el primero en un campo final y seguiría usando uno cerrado.
                 boolean wantRoot = (mMode == FmMode.FM_MT8163);
                 boolean repoCreated = false;
-                if (mRepository == null || mRepository.usesRoot() != wantRoot) {
-                    com.example.openradiofm.data.repository.RadioRepository old = mRepository;
+                if (mRepository == null) {
                     mRepository = new com.example.openradiofm.data.repository.RadioRepository(MainActivity.this, wantRoot);
                     repoCreated = true;
-                    if (old != null) {
-                        try { old.shutdown(); } catch (Exception ignored) {}
-                    }
+                } else if (mRepository.usesRoot() != wantRoot) {
+                    Log.i(TAG, "onModeDetected: modo " + mMode + " con repositorio root=" + mRepository.usesRoot()
+                            + " (se mantiene hasta recrear la Activity)");
                 }
 
                 if (repoCreated) {
@@ -1070,12 +1073,22 @@ public class MainActivity extends AppCompatActivity implements RadioUiHost {
         @Override
         public void onEngineReady(RadioEngine engine) {
             mEngine = engine;
+            // v6: al cambiar a otro motor (K706, QS6, FYT…) el puente FM de MT8163 no puede seguir sonando.
+            if (!(engine instanceof com.example.openradiofm.data.source.MT8163Engine)
+                    && com.example.openradiofm.mt8163.FmAudioBridge.get().isRunning()) {
+                Log.i(TAG, "onEngineReady: motor " + engine.getEngineName() + "; se para el puente FM de MT8163");
+                com.example.openradiofm.mt8163.FmAudioBridge.get().stop();
+            }
             // Si RadioMediaService ya registr├│ callback en el motor compartido (QS6/K706), combinar (no perder metadata Auto).
             com.example.openradiofm.data.source.RadioEngineCallback existingCb = null;
             if (mEngine instanceof com.example.openradiofm.data.source.QS6Engine) {
                 existingCb = ((com.example.openradiofm.data.source.QS6Engine) mEngine).getCallback();
             } else if (mEngine instanceof com.example.openradiofm.data.source.K706Engine) {
                 existingCb = ((com.example.openradiofm.data.source.K706Engine) mEngine).getCallback();
+            } else if (mEngine instanceof com.example.openradiofm.data.source.MT8163Engine) {
+                // v6: en modo directo el motor MT8163 se comparte con RadioMediaService (antes solo QS6/K706):
+                // sin esto, al recrear la Activity se perdía el callback del servicio (notificación, widgets).
+                existingCb = ((com.example.openradiofm.data.source.MT8163Engine) mEngine).getCallback();
             }
             // combine(): sustituye el coordinator de una Activity anterior (recreación) en vez de anidarlo.
             mEngine.setCallback(com.example.openradiofm.data.source.CompositeRadioEngineCallback.combine(
@@ -1083,7 +1096,9 @@ public class MainActivity extends AppCompatActivity implements RadioUiHost {
 
             if (mEngine instanceof com.example.openradiofm.data.source.MT8163Engine) {
                 RadioServiceController.registerSharedMt8163Engine(mEngine);
-                runOnUiThread(() -> requestMt8163MicPermissionIfNeeded());
+                // Con retardo: en la primera instalación coincide con el diálogo de idioma (que hace recreate())
+                // y con la petición de almacenamiento; dos requestPermissions a la vez cancelan la segunda.
+                mMainHandler.postDelayed(MainActivity.this::requestMt8163MicPermissionIfNeeded, 1500);
             }
 
             if (mEngine instanceof K706Engine) {
@@ -1861,10 +1876,19 @@ public class MainActivity extends AppCompatActivity implements RadioUiHost {
         if (mFrequencyChangeCoordinator != null) mFrequencyChangeCoordinator.cancelPendingHeavy();
         super.onDestroy();
         if (mLifecycleCoordinator != null) mLifecycleCoordinator.onDestroy();
+        // v6: si se recrea con el aviso del permiso abierto, cerrarlo; la nueva instancia lo volverá a mostrar.
+        if (mMt8163MicDialog != null) {
+            try { if (mMt8163MicDialog.isShowing()) mMt8163MicDialog.dismiss(); } catch (Exception ignored) {}
+            mMt8163MicDialog = null;
+        }
         // v6: cada instancia de Activity tiene su repositorio (hilos de logos + shell root): cerrarlo.
+        // En segundo plano: RootRDSSource.shutdown() es synchronized y puede esperar a una lectura RDS (hasta 2 s).
         if (mRepository != null) {
-            try { mRepository.shutdown(); } catch (Exception ignored) {}
+            final com.example.openradiofm.data.repository.RadioRepository repo = mRepository;
             mRepository = null;
+            new Thread(() -> {
+                try { repo.shutdown(); } catch (Exception ignored) {}
+            }, "RepoShutdown").start();
         }
         // QS6: el cliente experimental de KernelService se mantiene vivo entre aperturas del menú de ingeniería,
         // pero debe liberarse cuando la Activity termina de verdad.
@@ -2662,8 +2686,15 @@ public class MainActivity extends AppCompatActivity implements RadioUiHost {
         requestPermissions(new String[]{Manifest.permission.READ_PHONE_STATE}, IntentRouter.REQ_READ_PHONE_STATE_K706);
     }
 
-    /** v6: se pregunta como mucho una vez por arranque del proceso. */
+    /** v6: se pregunta como mucho una vez por arranque del proceso (se marca al responder, no al mostrar). */
     private static boolean sMt8163MicAsked;
+    private android.app.AlertDialog mMt8163MicDialog;
+
+    /** Petición cancelada por el sistema (otra en curso): volver a intentarlo más tarde. */
+    void retryMt8163MicPermissionLater() {
+        sMt8163MicAsked = false;
+        mMainHandler.postDelayed(this::requestMt8163MicPermissionIfNeeded, 2000);
+    }
 
     /**
      * v6 MT8163 modo directo: sin la app OEM el FM suena a través del puente (AudioRecord del sintonizador),
@@ -2676,13 +2707,17 @@ public class MainActivity extends AppCompatActivity implements RadioUiHost {
         if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.M) return;
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) return;
         if (sMt8163MicAsked) return;
-        sMt8163MicAsked = true;
-        new android.app.AlertDialog.Builder(this)
+        if (mMt8163MicDialog != null && mMt8163MicDialog.isShowing()) return;
+        mMt8163MicDialog = new android.app.AlertDialog.Builder(this)
                 .setTitle(R.string.mt8163_mic_permission_title)
                 .setMessage(R.string.mt8163_mic_permission_msg)
-                .setPositiveButton(android.R.string.ok, (d, w) -> requestPermissions(
-                        new String[]{Manifest.permission.RECORD_AUDIO}, IntentRouter.REQ_RECORD_AUDIO_MT8163))
-                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(android.R.string.ok, (d, w) -> {
+                    sMt8163MicAsked = true;
+                    requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},
+                            IntentRouter.REQ_RECORD_AUDIO_MT8163);
+                })
+                .setNegativeButton(android.R.string.cancel, (d, w) -> sMt8163MicAsked = true)
+                .setCancelable(false)
                 .show();
     }
 
