@@ -2242,7 +2242,7 @@ public class RadioMediaService extends MediaBrowserServiceCompat {
                     PendingIntent.FLAG_IMMUTABLE);
 
             NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CHANNEL_ID)
-                    .setSmallIcon(R.mipmap.ic_launcher)
+                    .setSmallIcon(R.drawable.ic_stat_openradio)
                     .setContentTitle(title)
                     .setContentText(subtitle)
                     .setLargeIcon(logo)
@@ -2280,7 +2280,7 @@ public class RadioMediaService extends MediaBrowserServiceCompat {
             Log.e(TAG, "Error building notification", e);
             // Fallback básico para evitar que el servicio muera
             return new NotificationCompat.Builder(this, CHANNEL_ID)
-                    .setSmallIcon(R.mipmap.ic_launcher)
+                    .setSmallIcon(R.drawable.ic_stat_openradio)
                     .setContentTitle(title)
                     .build();
         }
