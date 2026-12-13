@@ -2980,9 +2980,14 @@ public class K706RadioManager extends IRadioServiceAPI.Stub {
 
     // V9.9: Helper to gracefully surrender the audio channel to the system (Media = 4)
     public void returnAudioChannel() {
-        mIsAudioFocusHeld = false; // V17.2: Previene que checkAndRecoverAudio() robe el canal 4 de Android
         mAllowImplicitFmRecoverFromPoll = false;
+        // FIX (Luis, stream online → FM muda): abandonAudioFocus() solo actúa si mIsAudioFocusHeld==true.
+        // Antes se ponía el flag a false ANTES de llamarlo → el abandon era no-op y el foco seguía
+        // registrado en el sistema durante el streaming. Al volver a FM, requestAudioFocus() pedía foco
+        // a un cliente que ya estaba en la cima de la pila: el framework OEM (PID 4140) no reaccionaba
+        // con SetChannel(2) y pisaba nuestro SetChannel(2) forzado → canal 4 / radio muda.
         abandonAudioFocus();       // V17.2: Soltamos el control de Android explícitamente para el MediaPlayer
+        mIsAudioFocusHeld = false; // V17.2: Previene que checkAndRecoverAudio() robe el canal 4 de Android
         setAudioParams(false);     // V18.1: Avisar al OS de que FM ya no suena (libera el mixer)
         try {
             if (mSetChannel != null && mMcuManager != null) {
