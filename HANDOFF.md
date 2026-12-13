@@ -1,56 +1,42 @@
 # HANDOFF — OpenRadioFM (único handoff activo)
 
-_Última actualización: 2026-12-13 (noche) — arranque de la v6: auditoría + MT8163 suena sin la app OEM_
+_Última sesión: 2026-12-13 (noche) — v6: MT8163 sin la app OEM, logo nuevo, notificación y revisión cruzada (alpha9)_
 
-## v6 en marcha (rama `v6`, sin commit)
-- Auditoría completa (motor, arquitectura, gráficos) y plan por fases: `INFORMES/AUDITORIA_V6.md`.
-- **MT8163 independiente probado en HU (192.168.1.184):** el audio FM de esta ROM es un bucle digital
-  (`AudioRecord` fuente 1998 → `AudioTrack` MUSIC) que montaba la app OEM. Con `mt8163/FmRadioBinder` (binder
-  `fmradio` directo) + `mt8163/FmAudioBridge` OpenRadioFM **suena sola**; el sistema cierra `com.hcn.autoradio`.
-  Con **MCU-first** activado, el motor enciende/apaga el puente solo (FM ↔ streaming, mute, apagado) y el mute
-  ya no toca STREAM_MUSIC ni la tecla MCU. Probado en HU: todo OK (alpha3, instalada por adb).
-  APK: `_RELEASES/OpenRadioFM — v6.0-alpha3-mt8163bridge-TEST.apk`. El cierre forzado al volver de streaming lo
-  provocaba la app OEM (SourceService la mata/nos mata al cambiar de reproductor); sin ella no ocurre.
-  Pendiente: indicador estéreo marca mono (`en_stereo:true`, `Stereo:false`) en 91.3.
-- **alpha4 (`6.0-alpha4-mt8163direct`, sin probar en HU):** modo directo **por defecto** en MT8163; el motor se crea
-  sin bind a `com.hcn.autoradio` (`RadioServiceController.start`, dentro del cerrojo del motor compartido) y
-  `LifecycleCoordinator.onResume` ya no la despierta. Si el HU no tiene `fmradio`, vuelve solo al modo OEM.
-  Permiso de micrófono pedido al arrancar con explicación. Frecuencia por `FmRadioBinder.getFreq()`, frecuencia y
-  estéreo al momento por el evento RadioInfo. APK: `_RELEASES/OpenRadioFM — v6.0-alpha4-mt8163direct-TEST.apk`.
-  Al probar: confirmar en logcat que NO aparece `Start proc ...com.hcn.autoradio` al abrir la app.
-  Cadenas del permiso solo en es/en (resto de idiomas cae a español).
-- **alpha5 (`6.0-alpha5-mt8163direct`, 14,4 MB; sin probar en HU):** alpha4 + fuga de `RadioRepository` arreglada
-  (se creaba uno con 2 hilos y un `su` por cada `onModeDetected`; ahora se reutiliza y se cierra en `onDestroy`),
-  selector de motor manual con índices 6/7 corregidos (8259/8667 ↔ Android estándar), iconos 1024→512 px,
-  `jimmy_hacker` a JPG, `app_icon_*` sin uso movidos a `_ARCHIVO/iconos/originales_res_v5/` (originales allí).
-- **alpha6 (`6.0-alpha6-mt8163direct`, 13,3 MB):** alpha5 + **logo nuevo** (concepto A «Dial»: O blanca con aguja
-  naranja `#FF8C00` sobre `#141414`) en icono, iconos adaptativos, widgets, `ic_app_logo` y notificación
-  (`ic_stat_openradio`, silueta blanca). Fuente y generador en `branding/` (ver `branding/LEEME.md`).
-- **alpha7 (`6.0-alpha7-mt8163direct`):** alpha6 + notificación revisada (el botón silenciar no se refrescaba
-  porque la guarda solo miraba título/texto/logo; flechas anterior/siguiente estaban al revés; abría otra
-  MainActivity encima; sin logo ni unidad MHz; textos fijos → strings es/en; iconos vectoriales `ic_notif_*`;
-  sin hora ni globo) + logotipo en créditos (`logo_openradiofm`) y README (`<picture>` claro/oscuro).
-- **alpha8 (`6.0-alpha8-mt8163direct`):** alpha7 + receptores con `RECEIVER_EXPORTED/NOT_EXPORTED`
-  (`MEDIA_CONTROL` ya no lo puede mandar otra app; el servicio lo envía con `setPackage`) y
-  `K706McuDebugReceiver` protegido con `android.permission.DUMP` (solo adb; su comprobación de uid no servía).
-- **alpha9 (`6.0-alpha9-mt8163direct`):** fallos hallados por Antigravity (`agy -p`) y Cursor CLI
-  (`cursor-agent -p --trust --mode ask`, solo lectura) y verificados en el código: el mute se deshacía solo
-  (StatusRefreshCoordinator comparaba con STREAM_MUSIC), al recrear la Activity se perdía el callback del
-  servicio en MT8163, `FmAudioBridge.stop()` no desbloqueaba read() y el hilo viejo mataba al nuevo, `fmradio`
-  sin comprobar interfaz y sin vuelta a HCN si falla RadioPlayer, permiso de micro chocando con el onboarding,
-  RadioRepository cerrado bajo PresetManager, despertar HCN con el puente activo, índice 6 del selector
-  (TS) nunca arrancaba, foco OEM exportado, puente sonando tras cambiar de motor.
-  Pendiente conocido: si el usuario deniega el micro, la radio queda muda (solo aviso); el interruptor de
-  compatibilidad exige «Forzar detención».
-- Siguiente tras validar alpha9: resto de arreglos de la auditoría
-  (fuga de `RadioRepository` en `MainActivity:986`, mapeo `pref_radio_engine`).
-- Volcado del framework y log de la app OEM: `..\02_DISPOSITIVOS\Mt8163_RE\framework_2026-12-13\`.
+## v6 en marcha (rama `v6`, local, 9 commits por delante de `main`, sin push; último `ee3b2c19`)
+- **APK para probar (2026-12-14):** `6.0-alpha9-mt8163direct` (versionCode 65, 13,4 MB) en
+  `_RELEASES/OpenRadioFM — v6.0-alpha9-mt8163direct-TEST.apk` y copiada en `H:\` (hash comprobado).
+  **Sin probar en el HU** desde la alpha3. Instala encima de la 5.8 (misma firma debug).
+- **Qué probar:** permiso de audio al abrir → FM suena sin `com.hcn.autoradio`; mute que se queda; FM ↔ streaming;
+  notificación (logo, MHz, flechas, botón de sonido que cambia, abrir sin duplicar la app); icono nuevo
+  (si sale el viejo, caché del launcher → reiniciar). Con adb: que NO aparezca `Start proc ...com.hcn.autoradio`.
+- **Cómo funciona MT8163 en v6:** el audio FM de esta ROM es un bucle digital (`AudioRecord` fuente 1998 →
+  `AudioTrack` MUSIC) que montaba la app OEM. Ahora lo hace `mt8163/FmAudioBridge`, y el control va por el
+  binder `fmradio` (`mt8163/FmRadioBinder`) + `HiddenRadioPlayer`. Modo directo **por defecto**
+  (`MT8163Engine.isDirectModeEnabled`); vuelve solo a HCN si no hay `fmradio` con interfaz
+  `android.radio.IRadioPlayer` o falla `RadioPlayer`. El cierre forzado al volver de streaming lo causaba la app OEM.
+- **Hecho en v6 (alpha4→9):** sin bind ni despertar de la app OEM; permiso de micro con explicación; eventos
+  RadioInfo; fuga de `RadioRepository`; selector de motor (6/7 y TS); imágenes (APK 20,5→13,4 MB);
+  **logo nuevo «Dial»** (`branding/`, ver `branding/LEEME.md`; originales v5 en `_ARCHIVO/iconos/`, fuera de git);
+  notificación revisada; receptores con flag de exportación; receptor de depuración K706 con permiso DUMP;
+  fallos de la revisión con Antigravity y Cursor (mute que se deshacía, callback perdido al recrear, carreras del
+  puente, etc.). Detalle en los mensajes de commit de `v6`.
+- **Pendiente conocido:** si el usuario deniega el micro, la FM queda muda (solo aviso); el interruptor de
+  compatibilidad (modo ingeniería) exige «Forzar detención»; estéreo marcaba mono en 91.3 (señal débil; 96.9 OK);
+  cadenas nuevas solo en es/en; solo hay un test de ejemplo.
+- **Siguiente tras validar alpha9:** partir `MainActivity`/`DialogManager`, `contentDescription` en la UI,
+  traducir cadenas nuevas (posible tarea para Cursor en modo agente), decidir cuándo quitar el código HCN,
+  merge a `main` y release 6.0.
+- Auditoría y plan por fases: `INFORMES/AUDITORIA_V6.md` (fuera de git). Volcado del framework y logs del HU:
+  `..\02_DISPOSITIVOS\Mt8163_RE\framework_2026-12-13\`.
+- Herramientas: compilar con PowerShell `.\gradlew.bat assembleRelease` (desde Bash falla por la «@» de la
+  ruta). Segunda opinión: `agy -p "…"` y `cursor-agent -p "…" --trust --mode ask` (solo lectura). HU por adb
+  wifi `192.168.1.184:5555` (adb en `..\03_HERRAMIENTAS_Y_RECURSOS\tools\platform-tools\`; lento, ~60 KB/s).
 
 Workspace `K706_RE`: RE/firmware de autoradios Android. Trabajo activo: **OpenRadioFM**. Mapa de carpetas: `INDICE.md` (aquí y en `K706_RE\`).
 Otros handoffs (no activos): `..\02_DISPOSITIVOS\Junsun V9 Plus\README_SPD_HANDOFF.md`, `HANDOFF_K706_ROOT.md`, `_ARCHIVO/handoffs-historicos/`, `_DOCS/` (histórico).
 
 ## Objetivo actual
-Seguimiento post-release **v5.8**: feedback de hardware y bugs menores. No regenerar APK solo por créditos About (decisión 19/11: mantener así).
+**v6** (rama `v6`): MT8163 independiente de la app OEM + pulido. `main` sigue en v5.8 (release `ac0ca3ee`).
 
 ---
 
