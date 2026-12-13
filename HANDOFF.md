@@ -1,9 +1,9 @@
 # HANDOFF — OpenRadioFM (único handoff activo)
 
-_Última actualización: 2026-11-19 (cierre sesión)_
+_Última actualización: 2026-12-13 — sesión de ordenación del workspace (sin cambios de funcionalidad)_
 
-Workspace `K706_RE`: RE/firmware de autoradios Android. Trabajo activo: **OpenRadioFM**.
-Otros handoffs (no activos): `Junsun V9 Plus/README_SPD_HANDOFF.md`, `HANDOFF_K706_ROOT.md`, `_ARCHIVO/handoffs-historicos/`, `_DOCS/` (histórico).
+Workspace `K706_RE`: RE/firmware de autoradios Android. Trabajo activo: **OpenRadioFM**. Mapa de carpetas: `INDICE.md` (aquí y en `K706_RE\`).
+Otros handoffs (no activos): `..\02_DISPOSITIVOS\Junsun V9 Plus\README_SPD_HANDOFF.md`, `HANDOFF_K706_ROOT.md`, `_ARCHIVO/handoffs-historicos/`, `_DOCS/` (histórico).
 
 ## Objetivo actual
 Seguimiento post-release **v5.8**: feedback de hardware y bugs menores. No regenerar APK solo por créditos About (decisión 19/11: mantener así).
@@ -14,14 +14,21 @@ Seguimiento post-release **v5.8**: feedback de hardware y bugs menores. No regen
 
 | Ítem | Valor |
 |------|--------|
-| Rama | `main` = `origin/main` (limpia) |
+| Rama | `main` = `origin/main`; 2 archivos de código modificados sin commit desde antes del 2026-12-13 (`app/build.gradle.kts`, `K706RadioManager.java`: sin revisar) |
 | Release GitHub | **[v5.8](https://github.com/kapi21/OpenRadioFM/releases/tag/v5.8)** (Latest) |
 | Commit tag `v5.8` | `ac0ca3ee` |
-| HEAD | `1e0f6191` (docs naming + agradecimientos; posterior al tag) |
+| HEAD | solo docs posteriores al tag: `9dea3701` (ordenación, 2026-12-13) + el commit de cierre de esa misma sesión (`git log -2`) |
 | App en tag | `5.8` / versionCode `55` |
 | Web | https://kapi21.github.io/OpenRadioFM/ (`docs/`) |
 | Release anterior | `v5.6-fusion` |
 | Tag local histórico | `v5.7` (solo local; absorbido en 5.8) |
+
+### Hecho reciente (2026-12-13 — ordenación, sin borrar nada)
+- `K706_RE\` reorganizada: `01_ACTIVO` (vacía; `OpenRadioFM` se queda en la raíz por rutas absolutas), `02_DISPOSITIVOS` (chips/firmwares, incl. `K706_estudio_radio_nativa` = antigua `K706_RE\K706_RE`), `03_HERRAMIENTAS_Y_RECURSOS` (`tools`, etc.), `99_TEMPORALES`. Ver `..\INDICE.md`.
+- Aquí: nuevo `_ARCHIVO/` (`handoffs-historicos`, `logs-y-capturas`, `iconos`, `temporales`) y `_ASSETS/descompilados/` (`v5_apktool`, `v5_jadx_out`, `herramientas`). Se quedan en la raíz `1.png`–`6.png` (README), `HANDOFF_K706_ROOT.md` (enlazado) y `scratch/`.
+- Rutas corregidas: `debug_logs_*.bat` (adb en `03_HERRAMIENTAS_Y_RECURSOS\tools\platform-tools`; no ejecutados tras el cambio), línea del APK MT8163 de este HANDOFF y un comentario en `MTK8259_8667RadioManager.java`. No se compiló.
+- Commit `9dea3701` pusheado a `origin/main`.
+- Sin decidir: duplicados (4 × `Radio_Original.apk`, `analysis_temp` = `temp_docx`, `key_openradiofm` en dos sitios; `key_openradiofm` y `api supa.txt` son sensibles, no publicar) y qué hacer con `01_ACTIVO`.
 
 ### Hecho (sesión 2026-11-19)
 - Publicado **v5.8** con todo lo post-`v5.6-fusion` (V7 + WIP MTK8259_8667 / K706 / MT8163 / NWD).
