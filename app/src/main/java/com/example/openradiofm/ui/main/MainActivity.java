@@ -984,13 +984,21 @@ public class MainActivity extends AppCompatActivity implements RadioUiHost {
                 if (isFinishing() || isDestroyed()) return;
                 Log.d(TAG, "Modo de funcionamiento detectado: " + mMode);
 
-                if (mMode == FmMode.FM_MT8163) {
-                    mRepository = new com.example.openradiofm.data.repository.RadioRepository(MainActivity.this, true);
-                } else {
-                    mRepository = new com.example.openradiofm.data.repository.RadioRepository(MainActivity.this, false);
+                // v6: onModeDetected llega varias veces por arranque (start + cada conexión de servicio).
+                // Antes se creaba un repositorio nuevo cada vez: 2 hilos de logos + un proceso «su» por llamada,
+                // sin cerrar nunca los anteriores. Ahora se reutiliza mientras no cambie el uso de root.
+                boolean wantRoot = (mMode == FmMode.FM_MT8163);
+                boolean repoCreated = false;
+                if (mRepository == null || mRepository.usesRoot() != wantRoot) {
+                    com.example.openradiofm.data.repository.RadioRepository old = mRepository;
+                    mRepository = new com.example.openradiofm.data.repository.RadioRepository(MainActivity.this, wantRoot);
+                    repoCreated = true;
+                    if (old != null) {
+                        try { old.shutdown(); } catch (Exception ignored) {}
+                    }
                 }
 
-                if (mRepository != null) {
+                if (repoCreated) {
                     mRepository.setDataActivityListener(active -> {
                         MainActivity.this.runOnUiThread(() -> {
                             // V16.3: El cambio de contador debe ser en el UI thread para evitar desincronizaci├│n
@@ -1853,6 +1861,11 @@ public class MainActivity extends AppCompatActivity implements RadioUiHost {
         if (mFrequencyChangeCoordinator != null) mFrequencyChangeCoordinator.cancelPendingHeavy();
         super.onDestroy();
         if (mLifecycleCoordinator != null) mLifecycleCoordinator.onDestroy();
+        // v6: cada instancia de Activity tiene su repositorio (hilos de logos + shell root): cerrarlo.
+        if (mRepository != null) {
+            try { mRepository.shutdown(); } catch (Exception ignored) {}
+            mRepository = null;
+        }
         // QS6: el cliente experimental de KernelService se mantiene vivo entre aperturas del menú de ingeniería,
         // pero debe liberarse cuando la Activity termina de verdad.
         try {

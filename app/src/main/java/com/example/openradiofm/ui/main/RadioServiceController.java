@@ -642,8 +642,10 @@ public class RadioServiceController {
         if (engineIdx == 1) return MainActivity.FmMode.FM_K706;
         if (engineIdx == 2) return MainActivity.FmMode.FM_QS6;
         if (engineIdx >= 3 && engineIdx <= 5) return MainActivity.FmMode.FM_MT8163;
-        if (engineIdx == 6) return MainActivity.FmMode.FM_BASICO;
-        if (engineIdx == 7) return MainActivity.FmMode.FM_8259_8667;
+        // Índices = orden de DialogManager.showEngineSelector (6 = MediaTek 8259/8667, 7 = Android estándar).
+        // Antes estaban cruzados: elegir 8259 daba modo básico y «Estándar» arrancaba el modo TS.
+        if (engineIdx == 6) return MainActivity.FmMode.FM_8259_8667;
+        if (engineIdx == 7) return MainActivity.FmMode.FM_BASICO;
         if (engineIdx == 8) return MainActivity.FmMode.FM_JANCAR_IVI;
 
         // Si es Automático (0), intentamos detectar el hardware

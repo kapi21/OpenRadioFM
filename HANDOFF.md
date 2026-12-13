@@ -19,7 +19,11 @@ _Última actualización: 2026-12-13 (noche) — arranque de la v6: auditoría + 
   estéreo al momento por el evento RadioInfo. APK: `_RELEASES/OpenRadioFM — v6.0-alpha4-mt8163direct-TEST.apk`.
   Al probar: confirmar en logcat que NO aparece `Start proc ...com.hcn.autoradio` al abrir la app.
   Cadenas del permiso solo en es/en (resto de idiomas cae a español).
-- Siguiente tras validar alpha4: arreglos baratos de la auditoría
+- **alpha5 (`6.0-alpha5-mt8163direct`, 14,4 MB; sin probar en HU):** alpha4 + fuga de `RadioRepository` arreglada
+  (se creaba uno con 2 hilos y un `su` por cada `onModeDetected`; ahora se reutiliza y se cierra en `onDestroy`),
+  selector de motor manual con índices 6/7 corregidos (8259/8667 ↔ Android estándar), iconos 1024→512 px,
+  `jimmy_hacker` a JPG, `app_icon_*` sin uso movidos a `_ARCHIVO/iconos/originales_res_v5/` (originales allí).
+- Siguiente tras validar alpha5: resto de arreglos de la auditoría
   (fuga de `RadioRepository` en `MainActivity:986`, mapeo `pref_radio_engine`).
 - Volcado del framework y log de la app OEM: `..\02_DISPOSITIVOS\Mt8163_RE\framework_2026-12-13\`.
 

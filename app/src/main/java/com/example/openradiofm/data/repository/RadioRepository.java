@@ -79,6 +79,11 @@ public class RadioRepository {
         ensureRadioLogosFolderExists();
     }
 
+    /** true si este repositorio abrió una shell root (RDS por su). */
+    public boolean usesRoot() {
+        return useRoot;
+    }
+
     public boolean isOfflineMode() {
         if (mGlobalPrefs == null) return true;
         return mGlobalPrefs.getBoolean("pref_offline_mode", true);
