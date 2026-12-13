@@ -11,7 +11,10 @@
 Interfaz Glassmorphism, RDS completo (PS, RT, PTY, AF, TA, TP), explorador visual local de logos con atajos directos, preservación de archivos y conectividad flexible (Online/Offline FUSION).
 
 <div align="center">
-  <img src="docs/img/app_icon.png" width="150" alt="OpenRadioFM Logo">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="branding/openradiofm_logo_oscuro.png">
+    <img src="branding/openradiofm_logo_claro.png" width="420" alt="OpenRadioFM">
+  </picture>
   <br>
   <p align="center"><b>【 GALERÍA DE CAPTURAS 】</b></p>
   <img src="docs/img/v18_layout1.png" width="45%" alt="Layout V3 (ejemplo)">

@@ -157,6 +157,10 @@ public class RadioMediaService extends MediaBrowserServiceCompat {
     private String mLastNotifiedTitle = "";
     private String mLastNotifiedArtist = "";
     private Bitmap mLastNotifiedLogo = null;
+    /** v6: el botón reproducir/silenciar también depende del estado; sin esto no se refrescaba. */
+    private boolean mLastNotifiedPlaying = false;
+    /** v6: logo de la app para la notificación cuando la emisora no tiene logo propio. */
+    private Bitmap mDefaultNotifLogo;
 
     // K706/QS6 OEM widgets: suelen usar albumArt/art como "carátula" en el widget multimedia.
     // Cacheamos el bitmap para no decodificar continuamente bajo ráfagas de eventos.
@@ -2163,8 +2167,10 @@ public class RadioMediaService extends MediaBrowserServiceCompat {
         Bitmap logo = getSafeLogo();
 
         // V2.6: Master Guard for System IPC
+        boolean playing = isSessionPlaying();
         if (title != null && title.equals(mLastNotifiedTitle) && 
             artist != null && artist.equals(mLastNotifiedArtist) &&
+            playing == mLastNotifiedPlaying &&
             ((logo == null && mLastNotifiedLogo == null) || (logo != null && logo.sameAs(mLastNotifiedLogo)))) {
             return;
         }
@@ -2172,6 +2178,7 @@ public class RadioMediaService extends MediaBrowserServiceCompat {
         mLastNotifiedTitle = title;
         mLastNotifiedArtist = artist;
         mLastNotifiedLogo = logo;
+        mLastNotifiedPlaying = playing;
 
         if (!mayPostNotifications()) {
             return;
@@ -2187,8 +2194,8 @@ public class RadioMediaService extends MediaBrowserServiceCompat {
                     return s.rdsName.trim();
                 }
                 if (s != null && s.freqKhz > 0) {
-                    // Fallback simple a frecuencia formateada si no hay nombre
-                    return String.format(java.util.Locale.US, "%.1f", s.freqKhz / 1000.0);
+                    // Sin nombre RDS: la frecuencia con su unidad.
+                    return formatNotifFreq(s.freqKhz);
                 }
             }
         } catch (Exception ignored) {}
@@ -2202,13 +2209,18 @@ public class RadioMediaService extends MediaBrowserServiceCompat {
         try {
             if (mSessionController != null) {
                 RadioSessionState s = mSessionController.getCurrentState();
+                // v6: «87.6 MHz · texto RDS». La frecuencia solo si el título es el nombre de la emisora.
+                String freq = (s != null && s.freqKhz > 0
+                        && s.rdsName != null && !s.rdsName.trim().isEmpty()) ? formatNotifFreq(s.freqKhz) : null;
+                String extra = null;
                 if (s != null && s.rdsText != null && !s.rdsText.trim().isEmpty()) {
-                    // Mostramos RT como subtítulo (más útil que un "Radio FM" fijo)
-                    return s.rdsText.trim();
+                    extra = s.rdsText.trim();
+                } else if (s != null && s.pty != null && !s.pty.trim().isEmpty()) {
+                    extra = s.pty.trim();
                 }
-                if (s != null && s.pty != null && !s.pty.trim().isEmpty()) {
-                    return s.pty.trim();
-                }
+                if (freq != null && extra != null) return freq + " · " + extra;
+                if (freq != null) return freq;
+                if (extra != null) return extra;
             }
         } catch (Exception ignored) {}
         MediaMetadataCompat metadata = mMediaSession.getController().getMetadata();
@@ -2219,27 +2231,55 @@ public class RadioMediaService extends MediaBrowserServiceCompat {
 
     private Bitmap getSafeLogo() {
         MediaMetadataCompat metadata = mMediaSession.getController().getMetadata();
-        if (metadata == null) return null;
-        return metadata.getBitmap(MediaMetadataCompat.METADATA_KEY_ALBUM_ART);
+        Bitmap b = metadata == null ? null : metadata.getBitmap(MediaMetadataCompat.METADATA_KEY_ALBUM_ART);
+        if (b != null) return b;
+        // v6: sin logo de emisora, el de la app (antes la notificación quedaba sin imagen).
+        if (mDefaultNotifLogo == null) {
+            try {
+                Bitmap full = android.graphics.BitmapFactory.decodeResource(getResources(), R.drawable.ic_app_logo);
+                if (full != null) mDefaultNotifLogo = Bitmap.createScaledBitmap(full, 192, 192, true);
+            } catch (Exception ignored) {}
+        }
+        return mDefaultNotifLogo;
+    }
+
+    /** 87500 → «87.5 MHz»; AM (por debajo de 2 MHz) → «999 kHz». */
+    private static String formatNotifFreq(int khz) {
+        if (khz < 2000) return khz + " kHz";
+        return String.format(java.util.Locale.US, "%.1f MHz", khz / 1000.0);
+    }
+
+    private boolean isSessionPlaying() {
+        try {
+            PlaybackStateCompat st = mMediaSession.getController().getPlaybackState();
+            return st != null && st.getState() == PlaybackStateCompat.STATE_PLAYING;
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     private void createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationChannel channel = new NotificationChannel(
                     CHANNEL_ID,
-                    "OpenRadioFM Playback",
+                    getString(R.string.notif_channel_name),
                     NotificationManager.IMPORTANCE_LOW
             );
-            channel.setDescription("Controles de reproducción de la radio");
+            channel.setDescription(getString(R.string.notif_channel_desc));
+            channel.setShowBadge(false);
             mNotificationManager.createNotificationChannel(channel);
         }
     }
 
     private Notification buildNotification(String title, String subtitle, Bitmap logo) {
         try {
-            PendingIntent contentIntent = PendingIntent.getActivity(this, 0,
-                    new Intent(this, com.example.openradiofm.ui.main.MainActivity.class),
-                    PendingIntent.FLAG_IMMUTABLE);
+            // v6: abrir como el launcher (trae la tarea existente). Sin estas flags se apilaba otra MainActivity.
+            Intent open = new Intent(this, com.example.openradiofm.ui.main.MainActivity.class)
+                    .setAction(Intent.ACTION_MAIN)
+                    .addCategory(Intent.CATEGORY_LAUNCHER)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+            PendingIntent contentIntent = PendingIntent.getActivity(this, 0, open,
+                    PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
 
             NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CHANNEL_ID)
                     .setSmallIcon(R.drawable.ic_stat_openradio)
@@ -2250,29 +2290,30 @@ public class RadioMediaService extends MediaBrowserServiceCompat {
                     .setCategory(NotificationCompat.CATEGORY_TRANSPORT)
                     .setOnlyAlertOnce(true)
                     .setOngoing(mIsPlaying)
+                    .setShowWhen(false)
                     .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                     .setStyle(new MediaStyle()
                             .setMediaSession(mMediaSession.getSessionToken())
                             .setShowActionsInCompactView(0, 1, 2)); // Corregido: Prev (0), Play/Pause (1), Next (2)
 
             // Acción 0: Anterior
-            builder.addAction(new NotificationCompat.Action(R.drawable.radio_seekdown_n, "Anterior",
+            // v6: iconos propios; los de antes (radio_seek*) salían con las flechas al revés.
+            builder.addAction(new NotificationCompat.Action(R.drawable.ic_notif_prev, getString(R.string.notif_action_prev),
                     MediaButtonReceiver.buildMediaButtonPendingIntent(this, PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS)));
             
             // Acción 1: Play/Pause (con validación de nulo)
-            PlaybackStateCompat state = mMediaSession.getController().getPlaybackState();
-            boolean isPlaying = (state != null && state.getState() == PlaybackStateCompat.STATE_PLAYING);
+            boolean isPlaying = isSessionPlaying();
             
             if (isPlaying) {
-                builder.addAction(new NotificationCompat.Action(R.drawable.radio_mute_n, "Pausar",
+                builder.addAction(new NotificationCompat.Action(R.drawable.ic_notif_volume_on, getString(R.string.notif_action_mute),
                         MediaButtonReceiver.buildMediaButtonPendingIntent(this, PlaybackStateCompat.ACTION_PAUSE)));
             } else {
-                builder.addAction(new NotificationCompat.Action(R.drawable.radio_mute_p, "Reproducir",
+                builder.addAction(new NotificationCompat.Action(R.drawable.ic_notif_volume_off, getString(R.string.notif_action_unmute),
                         MediaButtonReceiver.buildMediaButtonPendingIntent(this, PlaybackStateCompat.ACTION_PLAY)));
             }
 
             // Acción 2: Siguiente
-            builder.addAction(new NotificationCompat.Action(R.drawable.radio_seekup_n, "Siguiente",
+            builder.addAction(new NotificationCompat.Action(R.drawable.ic_notif_next, getString(R.string.notif_action_next),
                     MediaButtonReceiver.buildMediaButtonPendingIntent(this, PlaybackStateCompat.ACTION_SKIP_TO_NEXT)));
 
             return builder.build();

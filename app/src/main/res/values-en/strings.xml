@@ -396,6 +396,12 @@
     <string name="toast_permissions_granted">Permissions granted</string>
     <string name="toast_storage_permission_needed">Storage permission is required to save favorites.</string>
     <string name="toast_phone_mute_on_call">Calls: radio will mute automatically</string>
+    <string name="notif_channel_name">Radio playback</string>
+    <string name="notif_channel_desc">Current station and radio controls</string>
+    <string name="notif_action_prev">Previous station</string>
+    <string name="notif_action_next">Next station</string>
+    <string name="notif_action_mute">Mute</string>
+    <string name="notif_action_unmute">Unmute</string>
     <string name="mt8163_mic_permission_title">Audio permission</string>
     <string name="mt8163_mic_permission_msg">To play without the manufacturer\'s radio app, OpenRadioFM captures the FM tuner audio. Android treats this as \"microphone\", but nothing is recorded and the car microphone is not used.</string>
     <string name="toast_mt8163_mic_denied">Without the audio permission FM radio will not play. You can enable it in Settings → Apps → OpenRadioFM.</string>

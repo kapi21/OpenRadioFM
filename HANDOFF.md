@@ -26,7 +26,11 @@ _Última actualización: 2026-12-13 (noche) — arranque de la v6: auditoría + 
 - **alpha6 (`6.0-alpha6-mt8163direct`, 13,3 MB):** alpha5 + **logo nuevo** (concepto A «Dial»: O blanca con aguja
   naranja `#FF8C00` sobre `#141414`) en icono, iconos adaptativos, widgets, `ic_app_logo` y notificación
   (`ic_stat_openradio`, silueta blanca). Fuente y generador en `branding/` (ver `branding/LEEME.md`).
-- Siguiente tras validar alpha6: resto de arreglos de la auditoría
+- **alpha7 (`6.0-alpha7-mt8163direct`):** alpha6 + notificación revisada (el botón silenciar no se refrescaba
+  porque la guarda solo miraba título/texto/logo; flechas anterior/siguiente estaban al revés; abría otra
+  MainActivity encima; sin logo ni unidad MHz; textos fijos → strings es/en; iconos vectoriales `ic_notif_*`;
+  sin hora ni globo) + logotipo en créditos (`logo_openradiofm`) y README (`<picture>` claro/oscuro).
+- Siguiente tras validar alpha7: resto de arreglos de la auditoría
   (fuga de `RadioRepository` en `MainActivity:986`, mapeo `pref_radio_engine`).
 - Volcado del framework y log de la app OEM: `..\02_DISPOSITIVOS\Mt8163_RE\framework_2026-12-13\`.
 

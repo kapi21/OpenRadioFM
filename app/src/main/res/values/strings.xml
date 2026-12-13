@@ -408,6 +408,12 @@
     <string name="toast_permissions_granted">Permisos concedidos</string>
     <string name="toast_storage_permission_needed">Se requieren permisos de almacenamiento para guardar favoritos.</string>
     <string name="toast_phone_mute_on_call">Llamadas: la radio se silenciará automáticamente</string>
+    <string name="notif_channel_name">Reproducción de la radio</string>
+    <string name="notif_channel_desc">Emisora actual y controles de la radio</string>
+    <string name="notif_action_prev">Emisora anterior</string>
+    <string name="notif_action_next">Emisora siguiente</string>
+    <string name="notif_action_mute">Silenciar</string>
+    <string name="notif_action_unmute">Activar sonido</string>
     <string name="mt8163_mic_permission_title">Permiso de audio</string>
     <string name="mt8163_mic_permission_msg">Para sonar sin la app de radio del fabricante, OpenRadioFM recoge el audio del sintonizador FM. Android lo considera «micrófono», pero no se graba ni se usa el micrófono del coche.</string>
     <string name="toast_mt8163_mic_denied">Sin el permiso de audio la radio FM no sonará. Puedes activarlo en Ajustes → Aplicaciones → OpenRadioFM.</string>
