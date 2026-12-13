@@ -78,7 +78,9 @@ public class PlaybackManager {
     public void registerMediaReceiver() {
         if (mMediaReceiverRegistered) return;
         try {
-            mContext.registerReceiver(mMediaControlReceiver, new IntentFilter(ACTION_MEDIA_CONTROL));
+            // v6: solo lo envía nuestro RadioMediaService → no exportado (antes cualquier app podía mandar comandos).
+            androidx.core.content.ContextCompat.registerReceiver(mContext, mMediaControlReceiver,
+                    new IntentFilter(ACTION_MEDIA_CONTROL), androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED);
             mMediaReceiverRegistered = true;
             Log.d(TAG, "MediaControlReceiver registrado");
         } catch (Exception e) {

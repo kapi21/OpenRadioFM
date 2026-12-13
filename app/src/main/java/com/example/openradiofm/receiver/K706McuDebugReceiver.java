@@ -28,8 +28,9 @@ public final class K706McuDebugReceiver extends BroadcastReceiver {
         if (intent == null) return;
         if (!ACTION.equals(intent.getAction())) return;
 
-        // Nota: en BroadcastReceiver no siempre está disponible una API estable para obtener el uid emisor
-        // en todas las toolchains/stubs. Usamos Binder.getCallingUid() como aproximación (suficiente para ADB).
+        // v6: la protección real es android:permission="android.permission.DUMP" en el manifiesto.
+        // Binder.getCallingUid() dentro de onReceive devuelve nuestro propio uid (no es una llamada binder),
+        // así que esta comprobación nunca rechazaba nada; se deja solo como segunda barrera inocua.
         int senderUid;
         try {
             senderUid = android.os.Binder.getCallingUid();

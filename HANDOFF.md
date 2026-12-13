@@ -30,7 +30,10 @@ _Última actualización: 2026-12-13 (noche) — arranque de la v6: auditoría + 
   porque la guarda solo miraba título/texto/logo; flechas anterior/siguiente estaban al revés; abría otra
   MainActivity encima; sin logo ni unidad MHz; textos fijos → strings es/en; iconos vectoriales `ic_notif_*`;
   sin hora ni globo) + logotipo en créditos (`logo_openradiofm`) y README (`<picture>` claro/oscuro).
-- Siguiente tras validar alpha7: resto de arreglos de la auditoría
+- **alpha8 (`6.0-alpha8-mt8163direct`):** alpha7 + receptores con `RECEIVER_EXPORTED/NOT_EXPORTED`
+  (`MEDIA_CONTROL` ya no lo puede mandar otra app; el servicio lo envía con `setPackage`) y
+  `K706McuDebugReceiver` protegido con `android.permission.DUMP` (solo adb; su comprobación de uid no servía).
+- Siguiente tras validar alpha8: resto de arreglos de la auditoría
   (fuga de `RadioRepository` en `MainActivity:986`, mapeo `pref_radio_engine`).
 - Volcado del framework y log de la app OEM: `..\02_DISPOSITIVOS\Mt8163_RE\framework_2026-12-13\`.
 

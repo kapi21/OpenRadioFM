@@ -311,7 +311,9 @@ public class RadioMediaService extends MediaBrowserServiceCompat {
         // K706 OEM: escuchar eventos reales de AudioFocus del SoC para sincronizar MediaSession
         try {
             IntentFilter f = new IntentFilter(K706RadioManager.ACTION_OEM_AUDIO_FOCUS);
-            registerReceiver(mOemFocusReceiver, f);
+            // Emisor: firmware OEM (otra app/sistema) → exportado.
+            androidx.core.content.ContextCompat.registerReceiver(this, mOemFocusReceiver, f,
+                    androidx.core.content.ContextCompat.RECEIVER_EXPORTED);
         } catch (Exception e) {
             Log.w(TAG, "No se pudo registrar mOemFocusReceiver", e);
         }
@@ -2329,6 +2331,7 @@ public class RadioMediaService extends MediaBrowserServiceCompat {
 
     private void sendBroadcastToActivity(String action) {
         Intent intent = new Intent("com.example.openradiofm.MEDIA_CONTROL");
+        intent.setPackage(getPackageName()); // v6: solo para nuestra Activity (receptor no exportado)
         intent.putExtra("command", action);
         sendBroadcast(intent);
     }
@@ -2664,7 +2667,8 @@ public class RadioMediaService extends MediaBrowserServiceCompat {
             IntentFilter filter = new IntentFilter();
             filter.addAction("com.nwd.action.ACTION_KEY_VALUE");
             filter.addAction("com.nwd.action.ACTION_TEST_KEY");
-            registerReceiver(mQs6NwdKeyReceiver, filter);
+            androidx.core.content.ContextCompat.registerReceiver(this, mQs6NwdKeyReceiver, filter,
+                    androidx.core.content.ContextCompat.RECEIVER_EXPORTED);
             mQs6NwdKeyReceiverRegistered = true;
             Log.i(TAG, "QS6 NWD Key Bridge registrado en RadioMediaService");
         } catch (Exception e) {

@@ -183,7 +183,9 @@
         <!-- Debug: ADB control for K706 MCU RDS toggles (shell-only) -->
         <receiver
             android:name=".receiver.K706McuDebugReceiver"
-            android:exported="true">
+            android:exported="true"
+            android:permission="android.permission.DUMP">
+            <!-- v6: DUMP lo tiene adb (shell) pero ninguna app normal: solo se puede disparar desde adb. -->
             <intent-filter>
                 <action android:name="com.example.openradiofm.K706_MCU_DEBUG" />
             </intent-filter>
