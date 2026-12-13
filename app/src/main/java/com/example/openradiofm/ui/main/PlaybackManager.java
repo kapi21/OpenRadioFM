@@ -148,9 +148,13 @@ public class PlaybackManager {
             // STREAM_MUSIC es a menudo el único mute audible desde la app.
             boolean mcuDirect = prefs.getBoolean("pref_mt8163_mcu_direct", false);
             boolean useStreamMute = allowGlobal || mcuDirect;
+            // v6: con el puente FM el mute ya es limpio (se para la captura); no bajar volúmenes del sistema.
+            // Si quedaron volúmenes guardados de un mute anterior, la rama else los restaura.
+            boolean bridgeMode = mEngine instanceof MT8163Engine
+                    && ((MT8163Engine) mEngine).isFmAudioBridgeMode();
 
             if (isMT8163 && useStreamMute && mAudioManager != null) {
-                if (mute) {
+                if (mute && !bridgeMode) {
                     if (mcuDirect && !allowGlobal) {
                         Log.d(TAG, "MT8163 MCU-direct: bajando streams candidatos (HAL fm_mute / MUSIC a veces no afecta FM)");
                     }
@@ -252,6 +256,15 @@ public class PlaybackManager {
      */
     private void syncMt8163HwKeyMute(boolean mute, boolean userStep) {
         if (!(mEngine instanceof MT8163Engine)) return;
+        if (((MT8163Engine) mEngine).isFmAudioBridgeMode()) {
+            // v6: el puente FM hace el mute; la tecla MCU es un toggle que se desincroniza. Solo la usamos
+            // una vez para deshacer un mute por tecla que hubiera quedado de antes.
+            if (sMt8163HwKeyMuted && ((MT8163Engine) mEngine).applyUserOemMuteThroughMcuKey()) {
+                sMt8163HwKeyMuted = false;
+                Log.d(TAG, "MT8163 puente FM: deshecho mute MCU por tecla heredado");
+            }
+            return;
+        }
         boolean needInject = userStep ? (mute != sMt8163HwKeyMuted) : (!mute && sMt8163HwKeyMuted);
         if (!needInject) return;
         if (((MT8163Engine) mEngine).applyUserOemMuteThroughMcuKey()) {

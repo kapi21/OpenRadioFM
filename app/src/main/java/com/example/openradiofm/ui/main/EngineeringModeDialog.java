@@ -176,6 +176,13 @@ public class EngineeringModeDialog extends Dialog {
                 try { mPrefs.edit().putBoolean("pref_mt8163_mcu_direct", checked).apply(); } catch (Exception ignored) {}
                 logEvent("DEV", "pref_mt8163_mcu_direct=" + checked);
                 logEvent("INFO", "Reinicia la app para aplicar (MT8163 sin com.hcn.autoradio)");
+                if (checked && androidx.core.content.ContextCompat.checkSelfPermission(mActivity,
+                        android.Manifest.permission.RECORD_AUDIO)
+                        != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                    // v6: sin la app OEM, el audio FM sale por el puente (AudioRecord 1998), que necesita micrófono.
+                    androidx.core.app.ActivityCompat.requestPermissions(mActivity,
+                            new String[]{android.Manifest.permission.RECORD_AUDIO}, REQ_RECORD_AUDIO_FM_BRIDGE);
+                }
             });
         }
 

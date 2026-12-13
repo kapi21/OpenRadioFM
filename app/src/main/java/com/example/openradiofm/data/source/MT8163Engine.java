@@ -944,6 +944,7 @@ public class MT8163Engine implements RadioEngine {
     @Override
     public void setMute(boolean mute) {
         mRadioMuteDesired = mute;
+        updateFmAudioBridge(!mute, mute ? "setMute(true)" : "setMute(false)");
         if (mHiddenPlayer != null) mHiddenPlayer.setMute(mute);
 
         // La app nativa HCN suele mutear vía framework carsource (ExtAudioMuxer cmd 10/11), no vía fm_mute= (cmd 04).
@@ -1208,6 +1209,7 @@ public class MT8163Engine implements RadioEngine {
     public void enforceAudioRecovery() {
         if (mService == null) {
             if (mPreferDirectRadioPlayer) {
+                updateFmAudioBridge(!mRadioMuteDesired, "enforceAudioRecovery");
                 try {
                     if (!mRadioMuteDesired) {
                         applyFmHardwareRouteOnly();
@@ -1252,6 +1254,39 @@ public class MT8163Engine implements RadioEngine {
         
         if (mHiddenPlayer != null && !mRadioMuteDesired) {
             mHiddenPlayer.setMute(false);
+        }
+    }
+
+    /**
+     * v6 (MCU-first): en esta ROM el FM solo suena si alguien captura el sintonizador (AudioRecord 1998) y lo
+     * reproduce. Sin la app OEM lo hace {@link com.example.openradiofm.mt8163.FmAudioBridge}; aquí lo encendemos
+     * cuando la radio debe sonar y lo apagamos al silenciar, al pasar a streaming y al liberar el motor.
+     */
+    /**
+     * v6: true si el audio FM sale por {@link com.example.openradiofm.mt8163.FmAudioBridge} (MCU-first).
+     * En ese modo el mute es parar el puente: sobran el mute por STREAM_MUSIC y la tecla MCU VOLUME_MUTE.
+     */
+    public boolean isFmAudioBridgeMode() {
+        return mPreferDirectRadioPlayer;
+    }
+
+    private void updateFmAudioBridge(boolean wantSound, String why) {
+        if (!mPreferDirectRadioPlayer || mContext == null) return;
+        com.example.openradiofm.mt8163.FmAudioBridge bridge = com.example.openradiofm.mt8163.FmAudioBridge.get();
+        if (wantSound && !mIsOnlineStreamingActive) {
+            if (androidx.core.content.ContextCompat.checkSelfPermission(mContext,
+                    android.Manifest.permission.RECORD_AUDIO)
+                    != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                Log.w(TAG, "Puente FM: falta permiso RECORD_AUDIO (" + why + ")");
+                return;
+            }
+            if (!bridge.isRunning()) {
+                Log.i(TAG, "Puente FM ON (" + why + ")");
+                bridge.start();
+            }
+        } else if (bridge.isRunning()) {
+            Log.i(TAG, "Puente FM OFF (" + why + ")");
+            bridge.stop();
         }
     }
 
