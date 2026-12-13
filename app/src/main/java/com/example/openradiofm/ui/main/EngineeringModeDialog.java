@@ -79,6 +79,7 @@ public class EngineeringModeDialog extends Dialog {
 
         bindViews();
         setupControls();
+        setupFmBridge();
         
         mIsRunning = true;
         logEvent("SYS", "ENGINEERING MATRIC INITIALIZED");
@@ -392,8 +393,115 @@ public class EngineeringModeDialog extends Dialog {
         });
     }
 
+    // =============================================================================================
+    // v6: prueba del puente FM MT8163 (fmradio + AudioRecord 1998 -> AudioTrack), sin com.hcn.autoradio
+    // =============================================================================================
+
+    private static final int REQ_RECORD_AUDIO_FM_BRIDGE = 6001;
+    private final com.example.openradiofm.mt8163.FmRadioBinder mFmBinder =
+            new com.example.openradiofm.mt8163.FmRadioBinder();
+    private TextView tvFmBridgeStatus;
+
+    private void setupFmBridge() {
+        final android.widget.EditText etFreq = findViewById(R.id.etFmBridgeFreq);
+        tvFmBridgeStatus = findViewById(R.id.tvFmBridgeStatus);
+        View btnTune = findViewById(R.id.btnFmBridgeTune);
+        View btnStart = findViewById(R.id.btnFmBridgeStart);
+        View btnStop = findViewById(R.id.btnFmBridgeStop);
+        if (etFreq == null || btnTune == null || btnStart == null || btnStop == null) return;
+
+        final com.example.openradiofm.mt8163.FmAudioBridge bridge =
+                com.example.openradiofm.mt8163.FmAudioBridge.get();
+        bridge.setListener(mBridgeListener);
+        setBridgeStatus(bridge.isRunning() ? "PUENTE: en marcha" : "PUENTE: parado");
+
+        btnTune.setOnClickListener(v -> {
+            int khz = parseFreqKhz(etFreq.getText().toString());
+            if (khz <= 0) {
+                logEvent("FM6", "Frecuencia no válida (ej. 87.6)");
+                return;
+            }
+            if (!ensureFmBinder()) return;
+            boolean ok = mFmBinder.tuneFm(khz);
+            logEvent("FM6", "fmradio setUibandIndexFreq(FM1,-1," + khz + ") -> " + (ok ? "OK" : "FALLO"));
+            mHandler.postDelayed(() -> logEvent("FM6", "fmradio getFreq=" + mFmBinder.getFreq()
+                    + " uiband=" + mFmBinder.getUiband()), 600);
+        });
+
+        btnStart.setOnClickListener(v -> {
+            if (androidx.core.content.ContextCompat.checkSelfPermission(mActivity,
+                    android.Manifest.permission.RECORD_AUDIO)
+                    != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                androidx.core.app.ActivityCompat.requestPermissions(mActivity,
+                        new String[]{android.Manifest.permission.RECORD_AUDIO}, REQ_RECORD_AUDIO_FM_BRIDGE);
+                logEvent("FM6", "Pide permiso de micrófono: acéptalo y pulsa AUDIO ON otra vez");
+                return;
+            }
+            if (ensureFmBinder()) {
+                logEvent("FM6", "fmradio setMute(false) -> " + (mFmBinder.setMute(false) ? "OK" : "FALLO"));
+            }
+            bridge.setListener(mBridgeListener);
+            bridge.start();
+            logEvent("FM6", "AudioRecord(1998) -> AudioTrack(MUSIC): arrancando");
+            setBridgeStatus("PUENTE: arrancando...");
+        });
+
+        btnStop.setOnClickListener(v -> {
+            bridge.stop();
+            logEvent("FM6", "Puente parado");
+        });
+    }
+
+    private boolean ensureFmBinder() {
+        if (mFmBinder.isConnected() || mFmBinder.connect()) return true;
+        logEvent("FM6", "Servicio fmradio NO disponible en este HU");
+        return false;
+    }
+
+    /** "87.6" -> 87600; "87600" -> 87600. */
+    private static int parseFreqKhz(String text) {
+        try {
+            double v = Double.parseDouble(text.trim().replace(',', '.'));
+            if (v > 0 && v < 200) return (int) Math.round(v * 1000);
+            if (v >= 200) return (int) Math.round(v);
+        } catch (Exception ignored) {
+        }
+        return -1;
+    }
+
+    private void setBridgeStatus(String text) {
+        mHandler.post(() -> {
+            if (tvFmBridgeStatus != null) tvFmBridgeStatus.setText(text);
+        });
+    }
+
+    private final com.example.openradiofm.mt8163.FmAudioBridge.Listener mBridgeListener =
+            new com.example.openradiofm.mt8163.FmAudioBridge.Listener() {
+                @Override
+                public void onLevel(int peak, long bytesPerSecond) {
+                    int pct = peak * 100 / 32767;
+                    StringBuilder bar = new StringBuilder();
+                    for (int i = 0; i < 20; i++) bar.append(i < pct / 5 ? '#' : '.');
+                    setBridgeStatus("PUENTE: en marcha  nivel [" + bar + "] " + pct + "%  "
+                            + (bytesPerSecond / 1024) + " KB/s");
+                }
+
+                @Override
+                public void onError(String message) {
+                    logEvent("FM6", "ERROR: " + message);
+                    setBridgeStatus("PUENTE: error -> " + message);
+                }
+
+                @Override
+                public void onStopped() {
+                    setBridgeStatus("PUENTE: parado");
+                }
+            };
+
     @Override
     public void dismiss() {
+        // El puente sigue sonando al cerrar el diálogo; solo soltamos la referencia a la UI.
+        com.example.openradiofm.mt8163.FmAudioBridge.get().setListener(null);
         mIsRunning = false;
         mHandler.removeCallbacks(mUpdateRunnable);
         super.dismiss();

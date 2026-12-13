@@ -256,6 +256,73 @@
                 app:thumbTint="#00FF00"
                 app:trackTint="#3300FF00" />
 
+            <!-- v6: prueba de independencia MT8163 (fmradio + AudioRecord 1998 → AudioTrack) -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="== PUENTE FM v6 (MT8163 sin app OEM) =="
+                android:textColor="#FFFF00"
+                android:fontFamily="monospace" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <EditText
+                    android:id="@+id/etFmBridgeFreq"
+                    android:layout_width="120dp"
+                    android:layout_height="56dp"
+                    android:hint="87.6"
+                    android:importantForAutofill="no"
+                    android:inputType="numberDecimal"
+                    android:textColor="#00FF00"
+                    android:textColorHint="#336633"
+                    android:fontFamily="monospace" />
+
+                <Button
+                    android:id="@+id/btnFmBridgeTune"
+                    android:layout_width="wrap_content"
+                    android:layout_height="56dp"
+                    android:layout_marginStart="8dp"
+                    android:text="SINTONIZAR"
+                    android:fontFamily="monospace"
+                    android:backgroundTint="#003300"
+                    android:textColor="#00FF00" />
+
+                <Button
+                    android:id="@+id/btnFmBridgeStart"
+                    android:layout_width="wrap_content"
+                    android:layout_height="56dp"
+                    android:layout_marginStart="8dp"
+                    android:text="AUDIO ON"
+                    android:fontFamily="monospace"
+                    android:backgroundTint="#003300"
+                    android:textColor="#00FF00" />
+
+                <Button
+                    android:id="@+id/btnFmBridgeStop"
+                    android:layout_width="wrap_content"
+                    android:layout_height="56dp"
+                    android:layout_marginStart="8dp"
+                    android:text="AUDIO OFF"
+                    android:fontFamily="monospace"
+                    android:backgroundTint="#330000"
+                    android:textColor="#FF6666" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvFmBridgeStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="PUENTE: parado"
+                android:textColor="#00FF00"
+                android:fontFamily="monospace" />
+
             <androidx.appcompat.widget.SwitchCompat
                 android:id="@+id/swMtk8259V5StreamMixerCompat"
                 android:layout_width="match_parent"

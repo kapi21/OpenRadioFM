@@ -70,8 +70,8 @@ android {
         applicationId = "com.example.openradiofm"
         minSdk = 21
         targetSdk = 35
-        versionCode = 55
-        versionName = "5.8"
+        versionCode = 57
+        versionName = "6.0-alpha1-mt8163bridge"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

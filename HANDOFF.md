@@ -1,6 +1,16 @@
 # HANDOFF — OpenRadioFM (único handoff activo)
 
-_Última actualización: 2026-12-13 — sesión de ordenación del workspace (sin cambios de funcionalidad)_
+_Última actualización: 2026-12-13 (noche) — arranque de la v6: auditoría + MT8163 suena sin la app OEM_
+
+## v6 en marcha (rama `v6`, sin commit)
+- Auditoría completa (motor, arquitectura, gráficos) y plan por fases: `INFORMES/AUDITORIA_V6.md`.
+- **MT8163 independiente probado en HU (192.168.1.184):** el audio FM de esta ROM es un bucle digital
+  (`AudioRecord` fuente 1998 → `AudioTrack` MUSIC) que montaba la app OEM. Con `mt8163/FmRadioBinder` (binder
+  `fmradio` directo) + `mt8163/FmAudioBridge` OpenRadioFM **suena sola**; el sistema cierra `com.hcn.autoradio`.
+  Prueba en modo ingeniería, bloque «PUENTE FM v6». APK: `_RELEASES/OpenRadioFM — v6.0-alpha1-mt8163bridge-TEST.apk`.
+- Siguiente: `MT8163DirectEngine` (fmradio + puente) como motor seleccionable; luego arreglos baratos de la auditoría
+  (fuga de `RadioRepository` en `MainActivity:986`, mapeo `pref_radio_engine`).
+- Volcado del framework y log de la app OEM: `..\02_DISPOSITIVOS\Mt8163_RE\framework_2026-12-13\`.
 
 Workspace `K706_RE`: RE/firmware de autoradios Android. Trabajo activo: **OpenRadioFM**. Mapa de carpetas: `INDICE.md` (aquí y en `K706_RE\`).
 Otros handoffs (no activos): `..\02_DISPOSITIVOS\Junsun V9 Plus\README_SPD_HANDOFF.md`, `HANDOFF_K706_ROOT.md`, `_ARCHIVO/handoffs-historicos/`, `_DOCS/` (histórico).
