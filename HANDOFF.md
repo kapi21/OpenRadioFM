@@ -33,7 +33,7 @@ _Última sesión: 2026-12-14 — v6: NWD habla directo con el MCU (alpha14 insta
 - **Pendiente NWD:** quitar los parches de arranque del 87,5 si el reenvío de sintonía basta; decidir cuándo quitar
   el respaldo AIDL (tras más uso de la alpha14).
 
-## v6 en marcha (rama `v6`, local, 16 commits por delante de `main` + cierre, sin push)
+## v6 en marcha (rama `v6`, 17+ commits por delante de `main`, **pusheada a `origin/v6`** el 2026-12-14)
 - **MT8163:** alpha4–9 **sin probar en el HU** desde la alpha3. Para probar, mejor la alpha14 (incluye MT8163 + NWD;
   en `H:\` solo están alpha9, alpha10 y alpha11). Instala encima de la 5.8 (misma firma debug).
 - **Qué probar:** permiso de audio al abrir → FM suena sin `com.hcn.autoradio`; mute que se queda; FM ↔ streaming;
