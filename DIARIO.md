@@ -8,6 +8,7 @@ Qué se hizo cada día, lo más reciente arriba. Estado actual y pendientes: `HA
 - alpha12 (`23e66ea6`): NWD lee el estado directo del MCU, con el servicio OEM de respaldo. Fallo encontrado y corregido en el coche: el seek abría el buscador y se colaban nombres de la emisora anterior en memorias.
 - TA desactivado en NWD (`545139f4`): barría el dial y abría la app OEM. alpha14 (`58dfe9a8`): recupera la fuente de audio al cerrar la app OEM con OpenRadioFM en pantalla.
 - Validado en el coche: seek, nombres, llamada, marcha atrás y arranque en frío sin la app OEM.
+- Rama `v6` pusheada a `origin/v6` (aún sin PR ni merge a `main`).
 
 ## 2026-12-13
 - **v6 (noche):** auditoría y descubrimiento en el HU de que el audio FM de MT8163 es un bucle `AudioRecord 1998 → AudioTrack`; con `FmRadioBinder` + `FmAudioBridge` OpenRadioFM suena sin la app OEM (alpha1–3 probadas en el coche por adb, mute OK).
