@@ -37,6 +37,10 @@ public class QFTunerAdapter {
         Class<?> cls = Class.forName("com.qf.clientsdk.QFTunerManager");
         Method getInst = cls.getMethod("getInstance");
         tunerMgr = getInst.invoke(null);
+        if (tunerMgr == null) {
+            // No guardar un singleton inútil: se reintentará en la próxima llamada a getInstance().
+            throw new IllegalStateException("QFTunerManager.getInstance() devolvió null");
+        }
 
         // Retrieve the methods we need
         mOnTune = safeGetMethod(cls, "onTune", int.class);

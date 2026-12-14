@@ -102,7 +102,7 @@ public class K706Engine implements RadioEngine {
     @Override
     public void setBand(int band) {
         if (mManager == null) return;
-        try { mManager.onBandEvent(); } catch (RemoteException e) { Log.e(TAG, "setBand", e); }
+        try { mManager.selectBand(band); } catch (RemoteException e) { Log.e(TAG, "setBand", e); }
     }
 
     @Override

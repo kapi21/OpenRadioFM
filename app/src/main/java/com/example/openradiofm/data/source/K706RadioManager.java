@@ -89,6 +89,8 @@ public class K706RadioManager extends IRadioServiceAPI.Stub {
 
     private Context mContext;
     private Object mMcuManager;
+    /** Último IMcuListener registrado; se quita antes de volver a registrar (evita acumular Binders). */
+    private Object mRegisteredMcuListener;
     private Method mSendMcuMsgData;
     private Method mSendMcuCmdData; // V9.7: Canal de comandos (prefijo 0x40)
     private Method mSetMute; // RPC_SetVolumeMute
@@ -1372,7 +1374,28 @@ public class K706RadioManager extends IRadioServiceAPI.Stub {
         }
     }
 
+    /**
+     * Quita el IMcuListener anterior con RPC_RemoveMcuInfoChangedListener (firma confirmada en
+     * framework_decompiled/android/qf/mcu/IMcuManager.smali). Best-effort: si falla, queda como antes.
+     */
+    private void unregisterPreviousMcuListener() {
+        Object old = mRegisteredMcuListener;
+        mRegisteredMcuListener = null;
+        if (old == null || mMcuManager == null) return;
+        try {
+            Class<?> listenerInterface = Class.forName("android.qf.mcu.IMcuListener");
+            Method remove = mMcuManager.getClass().getMethod(
+                "RPC_RemoveMcuInfoChangedListener", listenerInterface, String.class);
+            String pkg = (mContext != null) ? mContext.getPackageName() : "com.example.openradiofm";
+            remove.invoke(mMcuManager, old, pkg);
+            Log.d(TAG, "IMcuListener anterior quitado");
+        } catch (Throwable t) {
+            Log.w(TAG, "No se pudo quitar el IMcuListener anterior (se sigue registrando)", t);
+        }
+    }
+
     private void registerMcuListener() {
+        unregisterPreviousMcuListener();
         // V7.2c: SOLUCIÓN DEFINITIVA
         // El Proxy.newProxyInstance NO funciona con AIDL porque no genera un IBinder válido.
         // IMcuListener es una interfaz AIDL, así que necesitamos un IMcuListener.Stub real.
@@ -1444,6 +1467,7 @@ public class K706RadioManager extends IRadioServiceAPI.Stub {
             // Debe coincidir con el package real de la app, no un literal.
             String pkg = (mContext != null) ? mContext.getPackageName() : "com.example.openradiofm";
             requestListener.invoke(mMcuManager, listenerObj, pkg);
+            mRegisteredMcuListener = listenerObj;
             Log.d(TAG, "✓ Registered IMcuListener (AIDL Binder) successfully!");
             
         } catch (Exception e) {
@@ -1490,6 +1514,7 @@ public class K706RadioManager extends IRadioServiceAPI.Stub {
             "RPC_RequestMcuInfoChangedListener", listenerInterface, String.class);
         String pkg = (mContext != null) ? mContext.getPackageName() : "com.example.openradiofm";
         requestListener.invoke(mMcuManager, listenerObj, pkg);
+        mRegisteredMcuListener = listenerObj;
         Log.d(TAG, "✓ Registered IMcuListener (direct Binder) successfully!");
     }
 
@@ -2128,9 +2153,19 @@ public class K706RadioManager extends IRadioServiceAPI.Stub {
 
     @Override
     public void onBandEvent() throws RemoteException {
-        mCurrentBand++;
-        if (mCurrentBand > BAND_AM2) mCurrentBand = BAND_FM1;
-        
+        int next = mCurrentBand + 1;
+        if (next > BAND_AM2) next = BAND_FM1;
+        selectBand(next);
+    }
+
+    /**
+     * Elige banda por índice (0=FM1, 1=FM2, 2=FM3, 3=AM1, 4=AM2) con 0xA0 0x06 &lt;banda&gt;,
+     * igual que la radio nativa (Radio_Decompiled TunerCmdFactory.onBand).
+     */
+    public void selectBand(int band) throws RemoteException {
+        if (band < BAND_FM1 || band > BAND_AM2) return;
+        mCurrentBand = band;
+
         // V7.2e: Comunicación directa con MCU (Independencia total del SDK OEM)
         // El comando para cambiar la banda en MCU es 0x06 (SUB_SWITCH_BAND)
         sendCmd(SUB_SWITCH_BAND, (byte) mCurrentBand, (byte) 0);
@@ -2154,8 +2189,12 @@ public class K706RadioManager extends IRadioServiceAPI.Stub {
         unregisterPhoneStateListener();
         unbindBroadcomFmReceiverServiceIfNeeded();
         if (mAudioManager != null && mContext != null) {
-            mAudioManager.unregisterMediaButtonEventReceiver(
-                    new ComponentName(mContext.getPackageName(), "MediaButtonReceiver"));
+            try {
+                mAudioManager.unregisterMediaButtonEventReceiver(
+                        new ComponentName(mContext.getPackageName(), "MediaButtonReceiver"));
+            } catch (RuntimeException e) {
+                Log.w(TAG, "closeDevice: unregisterMediaButtonEventReceiver falló", e);
+            }
         }
     }
 
