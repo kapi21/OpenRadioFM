@@ -206,7 +206,10 @@ public class RadioMediaService extends MediaBrowserServiceCompat {
                     && !"com.nwd.action.ACTION_TEST_KEY".equals(action)) {
                 return;
             }
-            if (!shouldApplyQs6KeyBridge()) return;
+            if (!shouldApplyQs6KeyBridge()) {
+                Log.d(TAG, "QS6 NWD Key Broadcast ignorado: motor no QS6");
+                return;
+            }
 
             byte keyValue = 0;
             if (intent.hasExtra("extra_key_value")) {
@@ -251,10 +254,10 @@ public class RadioMediaService extends MediaBrowserServiceCompat {
                     handleSteeringSkip(-1);
                     break;
                 case 0x3e:
-                    handleWidgetPresetSkip(+1);
+                    handleNwdSteeringPresetKey(+1);
                     break;
                 case 0x3f:
-                    handleWidgetPresetSkip(-1);
+                    handleNwdSteeringPresetKey(-1);
                     break;
                 case 0x04:
                     if (mEngine != null) {
@@ -414,6 +417,16 @@ public class RadioMediaService extends MediaBrowserServiceCompat {
             // El arranque en frío se dispara desde maybeStartEngine().
         } catch (Throwable t) {
             Log.e(TAG, "No se pudo inicializar RadioServiceController en el servicio", t);
+        }
+
+        // QS6 / NWD: escuchar las teclas del volante desde que existe el servicio, no solo cuando
+        // este servicio arranca su propio motor (se arranca bajo demanda y, con la app usada desde la
+        // Activity y enviada al fondo, el bridge no llegaba a registrarse: el volante movía solo la radio OEM).
+        // Si llega una tecla sin motor, handleSteeringSkip la encola y llama a maybeStartEngine().
+        try {
+            ensureQs6NwdKeyBridgeRegistered();
+        } catch (Exception e) {
+            Log.w(TAG, "No se pudo registrar QS6 NWD key bridge en onCreate", e);
         }
 
         // 1. Inicializar MediaSession
@@ -1136,6 +1149,80 @@ public class RadioMediaService extends MediaBrowserServiceCompat {
             }
         } catch (Exception e) {
             Log.w(TAG, "handleWidgetPresetSkip(" + direction + ") falló", e);
+        }
+    }
+
+    // ------------------------------------------------------------
+    // NWD: volante 0x3E/0x3F. La radio OEM (com.nwd.radio, SprdRadioManager.handlePanelKey) atiende
+    // la misma tecla con prefeb(): salta a la memoria de la MCU, cuya lista recorre FM1..AM2
+    // (log del HU 14-dic: FM1 87,6 -> FM2 87,5 unos 230 ms después de la tecla). No se puede impedir
+    // (broadcast implícito del kernel), así que calculamos nuestra memoria con la banda/frecuencia
+    // previas a ese salto y la aplicamos cuando el salto OEM ya ha llegado.
+    // ------------------------------------------------------------
+    private static final long NWD_OEM_PREFEB_SETTLE_MS = 450L;
+    private static final long NWD_PRESET_CHAIN_WINDOW_MS = 3000L;
+    private int mNwdPendingPresetFreq = 0;
+    private int mNwdPendingPresetBand = 0;
+    private long mNwdPendingPresetUptime = 0L;
+    private final Runnable mNwdApplyPendingPreset = this::applyNwdPendingPreset;
+
+    private void handleNwdSteeringPresetKey(int direction) {
+        if (direction == 0) return;
+        if (!(mEngine instanceof com.example.openradiofm.data.source.QS6Engine)) {
+            // Sin motor aún (se encola y arranca) u otro motor: camino de siempre.
+            handleWidgetPresetSkip(direction);
+            return;
+        }
+        try {
+            try { forceSessionActiveForSteering(); } catch (Exception ignored) {}
+            final long now = SystemClock.uptimeMillis();
+            final int band;
+            final int freq;
+            if (mNwdPendingPresetFreq > 0 && (now - mNwdPendingPresetUptime) < NWD_PRESET_CHAIN_WINDOW_MS) {
+                // Pulsaciones seguidas: partir de nuestra última memoria, no de donde la dejó la OEM.
+                band = mNwdPendingPresetBand;
+                freq = mNwdPendingPresetFreq;
+            } else {
+                band = getCurrentBandOrDefault(0);
+                freq = getLiveFreqKhzOrDefault(0);
+            }
+            final int target = resolveSequentialPreset(band, freq, direction);
+            if (target <= 0) {
+                handleWidgetPresetSkip(direction);
+                return;
+            }
+            final boolean fmTarget = target > 30000;
+            final int targetBand = (fmTarget == (band < 3)) ? band : (fmTarget ? 0 : 3);
+            mNwdPendingPresetFreq = target;
+            mNwdPendingPresetBand = targetBand;
+            mNwdPendingPresetUptime = now;
+            Log.i(TAG, "NWD volante: memoria " + target + " banda " + targetBand
+                    + " (desde " + freq + "/" + band + "), se aplica tras el salto OEM");
+            mMainHandler.removeCallbacks(mNwdApplyPendingPreset);
+            mMainHandler.postDelayed(mNwdApplyPendingPreset, NWD_OEM_PREFEB_SETTLE_MS);
+        } catch (Exception e) {
+            Log.w(TAG, "handleNwdSteeringPresetKey(" + direction + ") falló", e);
+        }
+    }
+
+    private void applyNwdPendingPreset() {
+        final int f = mNwdPendingPresetFreq;
+        final int b = mNwdPendingPresetBand;
+        if (f <= 0) return;
+        try {
+            if (mEngine instanceof com.example.openradiofm.data.source.QS6Engine) {
+                ((com.example.openradiofm.data.source.QS6Engine) mEngine).tuneWithBand(f, b);
+            } else if (mEngine != null) {
+                mEngine.tune(f);
+            } else {
+                return;
+            }
+            mNwdPendingPresetUptime = SystemClock.uptimeMillis();
+            updateMetadataFromPrefs(f);
+            handlePlay();
+            scheduleHomeWidgetRefreshFallback();
+        } catch (Exception e) {
+            Log.w(TAG, "applyNwdPendingPreset falló", e);
         }
     }
 
@@ -2879,6 +2966,7 @@ public class RadioMediaService extends MediaBrowserServiceCompat {
     public void onDestroy() {
         unregisterK706UtilEventKeyBridgeIfNeeded();
         unregisterQs6NwdKeyBridgeIfNeeded();
+        mMainHandler.removeCallbacks(mNwdApplyPendingPreset);
         abandonK706OemSteeringAudioFocus();
         abandonQs6ServiceAudioFocus();
         try {
