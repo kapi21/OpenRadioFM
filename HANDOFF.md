@@ -15,7 +15,7 @@ _Última sesión: 2026-12-14 (noche) — v6: APK 8,3 MB, motores revisados, vola
 - Issues abiertas sin tocar: #14 «Frequency Freeze», #15 compatibilidad Aycetry 9109S-4G.
 
 ## Tarde 2026-12-14 (rama `v6`, sin push: `13eed8cf`…`60282d7c`)
-- **Instalada en el NWD** (adb `192.168.1.139:38877`) la build con todo lo de abajo; sigue llamándose
+- **Instalada en el NWD** (adb `192.168.1.139:38877`) la build con todo lo de abajo (copia en `H:\OpenRadioFM - v6.0-alpha14-final-TEST.apk`, md5 `ef00eec2…`, para probar en MT8163); sigue llamándose
   `6.0-alpha14-nwdsrc` (versionCode 70): subir versión antes de repartirla.
 - **APK 13,9 → 8,3 MB:** fuera Compose, media3 dash/rtsp/okhttp y `ic_app_logo_p2.png`. FM y streaming
   probados en el NWD; falta mirar el pack de iconos de color.
