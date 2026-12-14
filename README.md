@@ -22,10 +22,10 @@ Interfaz Glassmorphism, RDS completo (PS, RT, PTY, AF, TA, TP), explorador visua
   <img src="docs/img/v18_layout2.png" width="45%" alt="Standard Layout Premium">
   <br><br>
   <p align="center"><b>【 PRESENTACIÓN V5 - ESTABILIDAD BETA 】</b></p>
-  <img src="docs/img/v5 español.png" width="90%" alt="Presentación V5">
+  <img src="docs/img/v5_espanol.jpg" width="90%" alt="Presentación V5">
   <br><br>
   <p align="center"><b>【 GUÍA DEL SISTEMA DE LOGOS V5 】</b></p>
-  <img src="docs/img/Instrucciones logos español v5.png" width="90%" alt="Guía de Logos V5">
+  <img src="docs/img/instrucciones_logos_v5.jpg" width="90%" alt="Guía de Logos V5">
   <br><br>
   <p align="center"><b>【 CAPTURAS v5.1.0 — Backup Studio + interfaz 】</b></p>
   <img src="1.png" width="45%" alt="OpenRadioFM 5.1.0 — captura 1">
@@ -64,7 +64,7 @@ Interfaz Glassmorphism, RDS completo (PS, RT, PTY, AF, TA, TP), explorador visua
 
 **5.2.1 “Icons Fix”** (abril 2026, `versionCode` **41**): corrección del selector de **packs de iconos** (PNG/SVG) y números de preset (assets), y ajuste de Supabase para evitar falsos positivos por frecuencia. Ver `CHANGELOG.md`.
 
-**Rama `K706_Root`**: edición **root / Magisk** para QF K706 — trampolín `QF_FMRadioExt` (`:stub-fmradio`), `pm enable` del paquete OEM, parche de atajos en `shared_prefs`, broadcasts al launcher. Handoff: [`HANDOFF_K706_ROOT.md`](HANDOFF_K706_ROOT.md). Instalación: `magisk/build_k706_root_zip.bat` → `magisk/k706.zip`; guía [`magisk/K706_Root/README_K706_ROOT_MAGISK.md`](magisk/K706_Root/README_K706_ROOT_MAGISK.md). *Estado:* instalación del módulo en hardware en depuración (ver CHANGELOG *Unreleased* / handoff).
+**K706 root (Magisk)**: edición **root / Magisk** para QF K706 — trampolín `QF_FMRadioExt` (`:stub-fmradio`), `pm enable` del paquete OEM, parche de atajos en `shared_prefs`, broadcasts al launcher. Instalación: `magisk/build_k706_root_zip.bat` → `magisk/k706.zip`; guía [`magisk/K706_Root/README_K706_ROOT_MAGISK.md`](magisk/K706_Root/README_K706_ROOT_MAGISK.md). *Estado:* instalación del módulo en hardware en depuración (ver CHANGELOG *Unreleased* / handoff).
 
 **Pendiente (K706 + Z-Link + AA)**: seguir afinando interacción con Spotify/mux MCU vs **ducking** natural que ya da **QS6** en la misma app; trabajo documentado en `CHANGELOG.md` bajo *Unreleased*.
 
@@ -155,7 +155,7 @@ graph TB
 - Gradle 9.x (incluido en wrapper)
 
 ### Supabase (obligatorio para compilar)
-Desde **v5.0.15**, la URL y la clave **anon** de Supabase no van en el código: añádelas a `local.properties` en la raíz (junto a `sdk.dir`) o exporta `SUPABASE_URL` y `SUPABASE_ANON_KEY`. Plantilla: `local.properties.example`. Guía CI: [`docs/CI_SUPABASE.md`](docs/CI_SUPABASE.md).
+Desde **v5.0.15**, la URL y la clave **anon** de Supabase no van en el código: añádelas a `local.properties` en la raíz (junto a `sdk.dir`) o exporta `SUPABASE_URL` y `SUPABASE_ANON_KEY`. Plantilla: `local.properties.example`.
 
 Nota K706/Magisk: si compilas el ZIP con `magisk/build_k706_root_zip.bat`, el script **lee** las credenciales desde `local.properties` (o variables de entorno) y **abortará** si faltan (para evitar builds “offline” con placeholders).
 
@@ -207,23 +207,12 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 ## 📖 Documentación
 
-- [Handoff — K706 Root (`K706_Root`)](HANDOFF_K706_ROOT.md)
 - [Manual de Usuario (Español)](_DOCS/manual_usuario.md)
-- [Checklist — K706 Root Edition](K706_ROOT_CHECKLIST.md)
 - [Módulo Magisk K706 Root](magisk/K706_Root/README_K706_ROOT_MAGISK.md)
 - [User Manual (English)](_DOCS/manual_user_en.md)
 - [Руководство пользователя (Русский)](_DOCS/manual_user_ru.md)
 - **OpenRadioFM Backup Studio (web/PWA)**: `https://kapi21.github.io/OpenRadioFM/editor/` (incluye manual ES/EN dentro de la web)
-- [Compatibilidad de Hardware](docs/HW_COMPATIBILITY.md)
-- [Compilación / CI — credenciales Supabase](docs/CI_SUPABASE.md)
-- [Ingeniería inversa — radio OEM K706 (`com.android.fmradio.ext`)](docs/ESTUDIO_INGENIERIA_INVERSA_K706_RADIO_OEM.md)
-- [Reverse widget radio launcher `com.android.launcher.star.blue` (guía ADB + jadx)](_DOCS/REVERSE_LAUNCHER_STAR_BLUE_WIDGET.md)
-- [Comparativa motor K706 OpenRadioFM vs radio OEM](docs/COMPARATIVA_K706_OPENRADIO_VS_OEM.md)
-- [Inteligencia QS NWD (Qualcomm)](docs/INTELIGENCIA_QS_NWD.md) — incluye **§15 Roadmap motor QS6**
-- [QS6 — MCU vía KernelService (informe)](QS6_MCU_KERNELSERVICE_INFORME.md) — protocolo NWD, botonera de desarrollo, riesgos RX
-- [Changelog](CHANGELOG.md) · [Changelog (English)](CHANGELOG_EN.md) · [Changelog (Русский)](CHANGELOG_RU.md)
-- [Depurado en tres fases](depurado%20en%20tres%20fases.md)
-- [Roadmap](_DOCS/roadmap.md)
+- [Changelog](CHANGELOG.md)
 
 ---
 
@@ -654,4 +643,4 @@ See LICENSE file for details.
 ## Nueva Arquitectura (Refactorización 2026)
 La aplicación ha sido migrada a una arquitectura modular basada en **Coordinadores** y **Mediadores** para mejorar la mantenibilidad y estabilidad.
 
-Consulte el archivo [CHANGELOG_REFACTOR.md](./CHANGELOG_REFACTOR.md) para más detalles técnicos sobre los cambios realizados.
+Consulte el [CHANGELOG](CHANGELOG.md) para más detalles técnicos sobre los cambios realizados.

@@ -142,3 +142,12 @@ INFORMES/
 
 # Archivo local (iconos movidos desde la raíz)
 /_ARCHIVO/iconos/
+
+# === Notas internas y herramientas de trabajo (solo en local, 2026-12-14) ===
+AGENTS.md
+.continue/
+INDICE.md
+HANDOFF_K706_ROOT.md
+_ARCHIVO/
+scratch/
+tools/gen_main_activity_bootstrap.py
