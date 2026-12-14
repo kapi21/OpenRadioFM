@@ -1,6 +1,26 @@
 # HANDOFF — OpenRadioFM (único handoff activo)
 
-_Última sesión: 2026-12-13 (noche) — v6: MT8163 sin la app OEM, logo nuevo, notificación y revisión cruzada (alpha9)_
+_Última sesión: 2026-12-14 — v6: NWD habla directo con el MCU (alpha12, probado en el coche)_
+
+## NWD (QS6 G5) directo al MCU — 2026-12-14 (rama `v6`)
+- **Probado en el HU** (NWD G5 «bengal», Android 13, adb wifi `192.168.1.139`, puerto cambia: Opciones de desarrollador →
+  Depuración inalámbrica): `6.0-alpha12-nwdrx` (versionCode 68) en `_RELEASES/`. Seek sin abrir el buscador, nombres
+  correctos y sonido continuo.
+- **Órdenes** por `com.nwd.kernel` (`IKernelFeature.request`, tramas `F0 len 03 dt 00 … CS`). **Estado** también directo:
+  `Qs6KernelMcuClient` se registra con `registCallback` (transacción 2) como `IKernelCallback` (tipo 03) y `QS6Engine.handleKernelFrame`
+  lo interpreta. El AIDL `com.nwd.radio.service` y `Settings nwd_radio_*` quedan solo de respaldo (`mDirectRx`).
+- **Tramas entrantes** (`F0 len 03 dt 01 datos… CS`, datos desde el byte 5): 02 seek (2 buscando/1 parado, solo interno:
+  avisar a la UI abría el buscador); 03 `band, prefab, freq LE (10 kHz), PS 8 bytes`; 05 LOC (near = bit0==0); 06 piloto
+  estéreo; 07 ajuste ST; 08 máscara RDS (0x01 AF, 0x02 TA, 0x08 RDS enganchado, 0x80 RDS on); 0A límites de banda;
+  0C memorias; 0D PTY; 10 RT (64 bytes EBU, `RdsEbuCharset`). Petición de estado completo: dt 0x0E.
+- **Ojo:** mientras no engancha el RDS nuevo, el MCU repite el PS de la emisora anterior en todas las tramas 03 →
+  PS/RT solo con bit 0x08. Estéreo es la acción (9, on/off), no dt 0x10.
+- **TA desactivado en NWD:** al activarlo la radio barrió el dial sola y se abrió la app OEM.
+- Sonda de depuración solo-adb: `Qs6KernelProbeReceiver` (ver `INFORMES/PRUEBA_KERNEL_NWD.md`, fuera de git).
+  Auditoría: `INFORMES/AUDITORIA_NWD.md`.
+- **Pendiente NWD:** recuperar el audio cuando otra app quita la fuente (al cerrar la app OEM la radio se quedó muda;
+  el kernel avisa con `responseSourceState`); quitar los parches de arranque del 87,5 si el reenvío de sintonía basta;
+  memoria «CaTEN…» dañada durante la prueba; decidir cuándo quitar el respaldo AIDL.
 
 ## v6 en marcha (rama `v6`, local, 9 commits por delante de `main`, sin push; último `ee3b2c19`)
 - **APK para probar (2026-12-14):** `6.0-alpha9-mt8163direct` (versionCode 65, 13,4 MB) en

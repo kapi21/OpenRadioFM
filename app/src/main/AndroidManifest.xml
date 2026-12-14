@@ -191,6 +191,16 @@
             </intent-filter>
         </receiver>
 
+        <!-- v6: sonda de recepción MCU por KernelService (NWD). Solo adb (DUMP). -->
+        <receiver
+            android:name=".receiver.Qs6KernelProbeReceiver"
+            android:exported="true"
+            android:permission="android.permission.DUMP">
+            <intent-filter>
+                <action android:name="com.example.openradiofm.QS6_KERNEL_PROBE" />
+            </intent-filter>
+        </receiver>
+
         <!-- V16.2: Radio Hijacker Service (Accessibility) -->
         <service android:name=".services.FactoryRadioHijackerService"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"

@@ -92,6 +92,9 @@ public class QS6Engine implements RadioEngine {
         mContext = context;
         mReleased = false;
         mKernel = new Qs6KernelMcuClient(context);
+        mKernel.setListener(this::onKernelBound);
+        // v6: recepción directa de tramas de radio del MCU (sin com.nwd.radio.service).
+        mKernel.setFrameListener(this::onKernelFrame);
         try { mKernel.connect(); } catch (Throwable ignored) {}
 
         // Mantener AIDL como fallback temporal de RX hasta que exista RX MCU accesible a third‑party.
@@ -131,6 +134,7 @@ public class QS6Engine implements RadioEngine {
         @Override public void notifyState(byte state) throws RemoteException {}
 
         @Override public void notifyCurrentFrequency(byte bandType, int frequency, String psName, int prefabIndex) throws RemoteException {
+            if (mDirectRx) return; // el MCU ya nos lo da directo (handleKernelFrame)
             if (mReleased) return;
             mMainHandler.post(() -> {
                 if (mReleased) return;
@@ -161,6 +165,7 @@ public class QS6Engine implements RadioEngine {
 
                 if (mCurrentFreq != prevFreq || mCurrentBand != prevBand) {
                     clearRtIfNeeded(false);
+                    resetRdsDedupe();
                 }
                 // AIDL es autoritativo: fin de la ventana anti-rebote.
                 mPendingTuneFreq = -1;
@@ -180,6 +185,7 @@ public class QS6Engine implements RadioEngine {
         // Callbacks AIDL llegan en hilo Binder: todo acceso a mCallback se hace dentro del post
         // (main), para no desreferenciar un mCallback anulado por release() entre medias (NPE).
         @Override public void notifyNearOn(boolean isOn) throws RemoteException {
+            if (mDirectRx) return; // el MCU ya nos lo da directo (handleKernelFrame)
             if (mReleased) return;
             mMainHandler.post(() -> {
                 mIsDxLocal = isOn;
@@ -188,10 +194,27 @@ public class QS6Engine implements RadioEngine {
             });
         }
 
-        @Override public void notifyStereo(boolean isStereo) throws RemoteException {}
-        @Override public void notifyStereoOn(boolean isOn) throws RemoteException {}
+        // Piloto estéreo de la emisora: antes se ignoraba e isStereo() devolvía siempre true.
+        @Override public void notifyStereo(boolean isStereo) throws RemoteException {
+            if (mDirectRx) return; // el MCU ya nos lo da directo (handleKernelFrame)
+            if (mReleased) return;
+            mMainHandler.post(() -> {
+                final int prev = mStereoPilot;
+                mStereoPilot = isStereo ? 1 : 0;
+                if (prev == mStereoPilot) return;
+                final RadioEngineCallback cb = mCallback;
+                if (cb != null) cb.onStereoChanged(isStereo);
+            });
+        }
+
+        // Ajuste ST on/off del MCU (dataType 0x07 en la OEM).
+        @Override public void notifyStereoOn(boolean isOn) throws RemoteException {
+            if (mDirectRx) return; // el MCU ya nos lo da directo (handleKernelFrame)
+            mStereoDecoderOn = isOn;
+        }
 
         @Override public void notifyRDSStateChange() throws RemoteException {
+            if (mDirectRx) return; // el MCU ya nos lo da directo (handleKernelFrame)
             // Notificación genérica de cambio en RDS (AF/TA/TP)
             if (mReleased) return;
             final NWDTunerAdapter adapter = mAdapter;
@@ -209,6 +232,7 @@ public class QS6Engine implements RadioEngine {
         }
 
         @Override public void notifyCurrentPTYType(byte ptyType) throws RemoteException {
+            if (mDirectRx) return; // el MCU ya nos lo da directo (handleKernelFrame)
             if (mReleased) return;
             mMainHandler.post(() -> {
                 final RadioEngineCallback cb = mCallback;
@@ -221,6 +245,7 @@ public class QS6Engine implements RadioEngine {
         @Override public void notifyRadioPoint(com.nwd.radio.service.data.RadioPoint[] radioPoints) throws RemoteException {}
 
         @Override public void notifyCurrentIsTA(boolean isTA) throws RemoteException {
+            if (mDirectRx) return; // el MCU ya nos lo da directo (handleKernelFrame)
             if (mReleased) return;
             mMainHandler.post(() -> {
                 mIsTaEnabled = isTA;
@@ -232,6 +257,7 @@ public class QS6Engine implements RadioEngine {
         @Override public void notifyRdsShowState(boolean isShow) throws RemoteException {}
 
         @Override public void notifyRtMessage(String rtMessage) throws RemoteException {
+            if (mDirectRx) return; // el MCU ya nos lo da directo (handleKernelFrame)
             if (mReleased) return;
             final String trimmed = (rtMessage == null) ? "" : rtMessage.trim();
             // Antes se llamaba onRdsText() directamente en hilo Binder; ahora en main como el resto.
@@ -246,7 +272,13 @@ public class QS6Engine implements RadioEngine {
         }
 
         @Override public void notifyRadioScanState(int state) throws RemoteException {
-            mIsScanning = (state != 0);
+            if (mDirectRx) return; // el MCU ya nos lo da directo (handleKernelFrame)
+            if (mReleased) return;
+            final boolean scanning = (state != 0);
+            final boolean changed = (scanning != mIsScanning);
+            mIsScanning = scanning;
+            // No avisar a la UI: es el seek del MCU y abría la ventana del buscador automático.
+            if (!changed) return;
         }
     };
 
@@ -284,30 +316,227 @@ public class QS6Engine implements RadioEngine {
         RadioServiceController.clearSharedLocalEngineIfSame(this);
     }
 
+    // =============================================================================================
+    // RX directo del MCU (KernelService → IKernelCallback). Probado en NWD G5 el 14-dic-2026.
+    // Entrantes: F0 len 03 dt 01 datos… CS (datos desde el byte 5). Ver INFORMES/PRUEBA_KERNEL_NWD.md.
+    // =============================================================================================
+
+    /** true desde la primera trama del MCU: los callbacks AIDL y Settings pasan a ser solo respaldo. */
+    private volatile boolean mDirectRx = false;
+    /** Máscara RDS que informa el MCU (dt 0x08): 0x01 AF, 0x02 TA, 0x04 PTY, 0x08 RDS enganchado, 0x80 RDS on. */
+    private volatile int mRdsMask = -1;
+    /** PS mostrado para la frecuencia anterior: el MCU lo repite en la 1.ª trama de la nueva (PS pegado). */
+    private String mPrevStationPs = "";
+    private String mRxPs = "";
+    private int mRxPty = -1;
+    /**
+     * RDS de la emisora actual enganchado (bit 0x08 de dt 0x08). Probado en el HU: mientras no engancha,
+     * el MCU repite el PS de la última emisora en TODAS las tramas 0x03 (seek/barrido incluidos).
+     */
+    private boolean mRxRdsSynced = false;
+    /** Último PS visto sin RDS enganchado; se publica al engancharse si no es el de la emisora anterior. */
+    private String mRxPendingPs = "";
+    private static final int RDS_BIT_SYNC = 0x08;
+
+    private static final int RDS_BIT_AF = 0x01;
+    private static final int RDS_BIT_TA = 0x02;
+    private static final int RDS_BIT_GLOBAL = 0x80;
+
+    /** Hilo Binder: copiar y pasar a main. Solo tramas de radio (tipo 0x03). */
+    private void onKernelFrame(byte[] f) {
+        if (mReleased || f == null || f.length < 7 || (f[0] & 0xFF) != 0xF0 || f[2] != 0x03) return;
+        final byte[] frame = f.clone();
+        mMainHandler.post(() -> {
+            if (mReleased) return;
+            try {
+                handleKernelFrame(frame);
+            } catch (Throwable t) {
+                Log.w(TAG, "handleKernelFrame", t);
+            }
+        });
+    }
+
+    private void handleKernelFrame(byte[] f) {
+        if (!mDirectRx) {
+            mDirectRx = true;
+            Log.i(TAG, "RX directo del MCU activo: AIDL/Settings quedan como respaldo");
+        }
+        final int dt = f[3] & 0xFF;
+        final int d0 = f[5] & 0xFF;
+        final RadioEngineCallback cb = mCallback;
+        switch (dt) {
+            case 0x02: // estado de seek: 2 = buscando, 1 = parado.
+                // Solo interno: avisar a la UI con onScanStatusChanged abría la ventana del
+                // buscador automático en cada seek (probado en el HU el 14-dic-2026).
+                mIsScanning = (d0 == 2);
+                break;
+            case 0x03:
+                handleRxFrequency(f, cb);
+                break;
+            case 0x05: { // LOC/near: OEM responseNear → nearOn = (bit0 == 0)
+                final boolean local = (d0 & 0x01) == 0;
+                if (local != mIsDxLocal) {
+                    mIsDxLocal = local;
+                    if (cb != null) cb.onDxLocalChanged(local);
+                }
+                break;
+            }
+            case 0x06: { // piloto estéreo de la emisora
+                final int pilot = (d0 == 1) ? 1 : 0;
+                if (pilot != mStereoPilot) {
+                    mStereoPilot = pilot;
+                    if (cb != null) cb.onStereoChanged(pilot == 1);
+                }
+                break;
+            }
+            case 0x07: // ajuste ST on/off
+                mStereoDecoderOn = (d0 != 0);
+                break;
+            case 0x08: { // máscara RDS
+                final int prev = mRdsMask;
+                mRdsMask = d0;
+                final boolean synced = (d0 & RDS_BIT_SYNC) != 0;
+                if (synced != mRxRdsSynced) {
+                    mRxRdsSynced = synced;
+                    if (synced) publishPendingPs(cb);
+                }
+                mIsRdsGlobalEnabled = (d0 & RDS_BIT_GLOBAL) != 0;
+                final boolean af = (d0 & RDS_BIT_AF) != 0;
+                final boolean ta = (d0 & RDS_BIT_TA) != 0;
+                if (prev < 0 || af != mIsAfEnabled || ta != mIsTaEnabled) {
+                    mIsAfEnabled = af;
+                    mIsTaEnabled = ta;
+                    if (cb != null) cb.onRdsStatus(af, ta, mIsTpEnabled);
+                }
+                break;
+            }
+            case 0x0D: { // PTY
+                if (d0 != mRxPty) {
+                    mRxPty = d0;
+                    if (cb != null && mCurrentBand < 3) cb.onRdsPty(String.valueOf(d0));
+                }
+                break;
+            }
+            case 0x10: { // RadioText: [5] = 00 (cabecera) + hasta 64 bytes EBU
+                if (mCurrentBand >= 3) break;
+                if (!mRxRdsSynced) break; // sin RDS enganchado podría ser el RT de la emisora anterior
+                final String rt = RdsEbuCharset.decode(f, 5, f.length - 6).trim();
+                if (!rt.equals(mLastRt)) {
+                    mLastRt = rt;
+                    if (cb != null) cb.onRdsText(rt);
+                }
+                break;
+            }
+            default:
+                // 0x09 (?), 0x0A límites de banda, 0x0B TA actual, 0x0C memorias, 0x0F show RDS: no se usan.
+                break;
+        }
+    }
+
+    /** dt 0x03: [5]=band [6]=prefab [7..8]=freq LE (FM en 10 kHz, AM en kHz) [9..16]=PS opcional. */
+    private void handleRxFrequency(byte[] f, RadioEngineCallback cb) {
+        if (f.length < 10) return;
+        final int band = f[5] & 0xFF;
+        final int raw = (f[7] & 0xFF) | ((f[8] & 0xFF) << 8);
+        if (raw <= 0) return;
+        final int freqKhz = (band < 3) ? raw * 10 : raw;
+        final String ps = (f.length >= 18) ? RdsEbuCharset.decode(f, 9, 8).trim() : "";
+
+        final boolean changed = (freqKhz != mCurrentFreq || band != mCurrentBand)
+                || freqKhz != mRxFreqKhz;
+        mRxFreqKhz = freqKhz;
+        if (changed) {
+            final int prevBand = mCurrentBand;
+            if (!mRxPs.isEmpty()) mPrevStationPs = mRxPs;
+            mRxPs = "";
+            mRxPendingPs = "";
+            mRxRdsSynced = false; // hasta que el MCU vuelva a marcar 0x08
+            mRxPty = -1;
+            mCurrentFreq = freqKhz;
+            mCurrentBand = band;
+            clearRtIfNeeded(false);
+            resetRdsDedupe();
+            mPendingTuneFreq = -1; // el MCU es autoritativo
+            if (cb != null) {
+                cb.onFrequencyChanged(freqKhz);
+                if (band != prevBand) cb.onBandChanged(band);
+            }
+        }
+        if (ps.isEmpty() || ps.equals(mRxPs)) return;
+        if (!mRxRdsSynced) {
+            // Sin RDS enganchado el PS que llega es el de la emisora anterior: guardar y esperar.
+            mRxPendingPs = ps;
+            return;
+        }
+        mRxPs = ps;
+        if (cb != null) cb.onRdsName(ps);
+    }
+
+
+    private void publishPendingPs(RadioEngineCallback cb) {
+        final String ps = mRxPendingPs;
+        mRxPendingPs = "";
+        if (ps.isEmpty() || ps.equals(mRxPs)) return;
+        if (ps.equals(mPrevStationPs)) {
+            Log.d(TAG, "RX: PS «" + ps + "» es de la emisora anterior, se espera al nuevo");
+            return;
+        }
+        mRxPs = ps;
+        if (cb != null) cb.onRdsName(ps);
+    }
+
+    /** Última frecuencia vista en tramas del MCU (independiente de la sintonía optimista de tune()). */
+    private int mRxFreqKhz = -1;
+
     /** Marca el inicio de la ventana anti-rebote de Settings.System tras una orden de sintonía propia. */
     private void markTuneCommand(int freqKhz) {
         mPendingTuneFreq = freqKhz;
         mLastTuneCmdMs = android.os.SystemClock.elapsedRealtime();
+        mMainHandler.post(this::resetRdsDedupe);
     }
 
     @Override public void tune(int freqKhz) {
-        mCurrentFreq = freqKhz;
-        markTuneCommand(freqKhz);
-        if (mAutoScanOemPreferred) {
-            try { if (mAdapter != null) mAdapter.tuneWithBand(freqKhz, mCurrentBand); } catch (Throwable ignored) {}
-            return;
-        }
-        // Preferencia: orden directa por MCU (KernelService)
-        try {
-            if (mKernel != null) {
-                int freqUnits = (mCurrentBand < 3) ? Math.max(0, freqKhz / 10) : Math.max(0, freqKhz);
-                mKernel.requestRaw(Qs6KernelMcuClient.buildFmTune(freqUnits, (byte) (mCurrentBand & 0xFF), 0));
-                return;
+        // La banda actual puede no casar con la frecuencia (p. ej. FM pedida estando en AM):
+        // en ese caso el frame salía con banda AM y 101500 truncado a 16 bits.
+        tuneWithBand(freqKhz, bandForFrequency(freqKhz, mCurrentBand));
+    }
+
+    /** Mantiene la banda actual si la frecuencia es de su rango; si no, FM1 (0) o AM1 (3). */
+    private static int bandForFrequency(int freqKhz, int currentBand) {
+        final boolean isFmFreq = freqKhz > 30000;
+        final boolean isFmBand = currentBand < 3;
+        if (isFmFreq == isFmBand) return currentBand;
+        return isFmFreq ? 0 : 3;
+    }
+
+    /**
+     * Sintonía que no llegó al MCU (kernel aún sin vincular, típico en el arranque): se reenvía
+     * al conectar KernelService. Si el AIDL la entregó, reenviarla es inofensivo (misma frecuencia).
+     */
+    private volatile int mReplayTuneFreq = -1;
+    private volatile int mReplayTuneBand = 0;
+    private volatile int mLastRequestedFreq = -1;
+    private volatile int mLastRequestedBand = 0;
+
+    private void onKernelBound(boolean bound) {
+        if (!bound) return;
+        mMainHandler.post(() -> {
+            if (mReleased) return;
+            // Pedir el estado completo al MCU (frecuencia+PS, LOC, estéreo, máscara RDS, PTY…).
+            if (mKernel != null && mKernel.isRxRegistered()) {
+                try { mKernel.requestRaw(Qs6KernelMcuClient.buildFmRequestRadioInfo()); }
+                catch (Throwable t) { Log.w(TAG, "requestRadioInfo: " + t.getMessage()); }
             }
-        } catch (Throwable t) {
-            Log.w(TAG, "MCU tune failed, fallback to AIDL", t);
-        }
-        try { if (mAdapter != null) mAdapter.tuneWithBand(freqKhz, mCurrentBand); } catch (Throwable ignored) {}
+            final int f = mReplayTuneFreq;
+            if (f <= 0) return;
+            final int b = mReplayTuneBand;
+            mReplayTuneFreq = -1;
+            // Solo si sigue siendo la última sintonía pedida por la app (no comparar con mCurrentFreq:
+            // el servicio OEM puede haber avisado ya de 87,5 de arranque, que es justo lo que se corrige).
+            if (f != mLastRequestedFreq || b != mLastRequestedBand) return;
+            Log.i(TAG, "KernelService conectado: reenviando sintonía pendiente " + f + "/B" + b);
+            tuneWithBand(f, b);
+        });
     }
     @Override public void seekUp() {
         // Seek de emisora (salto de estación): actionType 3/4 en protocolo NWD.
@@ -420,6 +649,10 @@ public class QS6Engine implements RadioEngine {
     public void switchToAndroidAudio() {
         Log.d(TAG, "QS6: switchToAndroidAudio -> SOURCE_ANDROID");
         mAudioReleased = true;
+        // El anti-ráfagas de requestPlayAudio() solo debe filtrar peticiones de radio repetidas.
+        // Tras soltar la fuente, el siguiente desmute tiene que salir siempre: si no, un
+        // mute→desmute rápido (<1,2 s) dejaba la fuente en Android con la UI «sonando».
+        mLastRequestPlayAudioWallMs = 0L;
         try {
             // V22.6: Añadir broadcast de petición para mayor redundancia (simétrico a requestPlayAudio)
             Intent intentReq = new Intent(ACTION_REQUEST_CHANGE_SOURCE);
@@ -452,18 +685,37 @@ public class QS6Engine implements RadioEngine {
     }
 
     @Override public void toggleRdsFeature(int type) {
-        if (mAdapter == null) return;
+        final int bit;
+        final boolean on;
         if (type == 1) {
-            mAdapter.setRDSState(0x01, !mIsAfEnabled);
+            bit = RDS_BIT_AF;
+            on = !mIsAfEnabled;
         } else if (type == 2) {
-            mAdapter.setRDSState(0x02, !mIsTaEnabled);
+            bit = RDS_BIT_TA;
+            on = !mIsTaEnabled;
         } else if (type == 0) {
-            // RDS global: antes cur=true fijo → solo podía apagarse. Ahora alterna estado local.
-            mIsRdsGlobalEnabled = !mIsRdsGlobalEnabled;
-            mAdapter.setRDSState(0x80, mIsRdsGlobalEnabled);
+            // RDS global = bit 0x80: el MCU lo informa en su máscara (dt 0x08 = 0x80/0x88 en la prueba
+            // del 14-dic-2026), así que existe aunque la app OEM no lo use.
+            bit = RDS_BIT_GLOBAL;
+            on = !mIsRdsGlobalEnabled;
+            mIsRdsGlobalEnabled = on;
         } else {
             Log.d(TAG, "toggleRdsFeature(" + type + "): no soportado en QS6");
+            return;
         }
+        // Directo al MCU con la máscara completa que él mismo nos dio (como hace la OEM: dataType 0x08).
+        final int mask = mRdsMask;
+        if (mDirectRx && mask >= 0 && mKernel != null) {
+            final int newMask = on ? (mask | bit) : (mask & ~bit);
+            try {
+                mKernel.requestRaw(Qs6KernelMcuClient.buildFmSetRdsState(newMask));
+                Log.d(TAG, "RDS mask MCU 0x" + Integer.toHexString(mask) + " → 0x" + Integer.toHexString(newMask));
+                return; // el MCU confirmará con dt 0x08
+            } catch (Throwable t) {
+                Log.w(TAG, "MCU setRdsState falló, respaldo AIDL: " + t.getMessage());
+            }
+        }
+        if (mAdapter != null) mAdapter.setRDSState(bit, on);
     }
     
     @Override public boolean isAfEnabled() { return mIsAfEnabled; }
@@ -475,23 +727,24 @@ public class QS6Engine implements RadioEngine {
         // UI espera "isLocal": true -> LOC (icono lleno), false -> DX.
         final boolean targetLocal = !mIsDxLocal;
         // Preferencia: MCU (KernelService) usando NearOn.
+        boolean sent = false;
         try {
             if (mKernel != null) {
                 mKernel.requestRaw(Qs6KernelMcuClient.buildFmNearOn(targetLocal));
-                mIsDxLocal = targetLocal;
-                if (mCallback != null) mMainHandler.post(() -> mCallback.onDxLocalChanged(mIsDxLocal));
-                return;
+                sent = true;
             }
         } catch (Throwable t) {
-            Log.w(TAG, "MCU toggleDxLocal failed, fallback to AIDL", t);
+            Log.w(TAG, "MCU toggleDxLocal failed, fallback to AIDL: " + t.getMessage());
         }
-        try {
-            if (mAdapter != null) {
-                mAdapter.setRDSState(0x08, targetLocal);
-            }
-        } catch (Throwable ignored) {}
+        if (!sent) {
+            // RE OEM: LOC es setNearOn (acción 8), no un bit RDS (antes se mandaba setRDSState(0x08)).
+            try { if (mAdapter != null) mAdapter.setNearOn(targetLocal); } catch (Throwable ignored) {}
+        }
         mIsDxLocal = targetLocal;
-        if (mCallback != null) mMainHandler.post(() -> mCallback.onDxLocalChanged(mIsDxLocal));
+        mMainHandler.post(() -> {
+            final RadioEngineCallback cb = mCallback;
+            if (cb != null) cb.onDxLocalChanged(targetLocal);
+        });
     }
     @Override public boolean isDxLocal() { return mIsDxLocal; }
     @Override public void setCallback(RadioEngineCallback cb) { this.mCallback = cb; }
@@ -507,6 +760,8 @@ public class QS6Engine implements RadioEngine {
     public void tuneWithBand(int freqKhz, int band) {
         mCurrentFreq = freqKhz;
         mCurrentBand = band;
+        mLastRequestedFreq = freqKhz;
+        mLastRequestedBand = band;
         markTuneCommand(freqKhz);
         if (mAutoScanOemPreferred) {
             try { if (mAdapter != null) mAdapter.tuneWithBand(freqKhz, band); } catch (Throwable ignored) {}
@@ -516,17 +771,23 @@ public class QS6Engine implements RadioEngine {
             if (mKernel != null) {
                 int freqUnits = (band < 3) ? Math.max(0, freqKhz / 10) : Math.max(0, freqKhz);
                 mKernel.requestRaw(Qs6KernelMcuClient.buildFmTune(freqUnits, (byte) (band & 0xFF), 0));
+                mReplayTuneFreq = -1;
                 return;
             }
         } catch (Throwable t) {
-            Log.w(TAG, "MCU tuneWithBand failed, fallback to AIDL", t);
+            Log.w(TAG, "MCU tuneWithBand failed, fallback to AIDL: " + t.getMessage());
         }
+        mReplayTuneFreq = freqKhz;
+        mReplayTuneBand = band;
         try { if (mAdapter != null) mAdapter.tuneWithBand(freqKhz, band); } catch (Throwable ignored) {}
     }
     public RadioEngineCallback getCallback() { return mCallback; }
     public void wakeNwdRadioFromEngineeringMenu() { requestPlayAudio(); }
-    public boolean isStereoPilotReported() { return false; }
-    public boolean isStereoDecoderEnabled() { return true; }
+    /** -1 = el servicio NWD aún no ha informado; 0 = mono; 1 = estéreo. Solo se escribe en main. */
+    private volatile int mStereoPilot = -1;
+    private volatile boolean mStereoDecoderOn = true;
+    public boolean isStereoPilotReported() { return mStereoPilot >= 0; }
+    public boolean isStereoDecoderEnabled() { return mStereoDecoderOn; }
 
     @Override
     public void stepUp() {
@@ -568,12 +829,13 @@ public class QS6Engine implements RadioEngine {
         Log.d(TAG, "scan(): no-op (ScanManager propio)");
     }
     @Override public boolean isStereo() {
-        // El SDK expone estado estéreo, pero no siempre es fiable/instantáneo.
-        // Para evitar que la UI oscile, mantenemos una respuesta conservadora.
-        return true;
+        // Piloto real si el servicio NWD lo ha notificado; si no, respuesta conservadora (estéreo).
+        final int pilot = mStereoPilot;
+        return pilot < 0 || pilot == 1;
     }
     @Override public void setStereo(boolean enable) {
-        // Preferencia: MCU (KernelService). Si no está soportado por firmware, fallback a AIDL.
+        mStereoDecoderOn = enable;
+        // Preferencia: MCU (KernelService), acción 0x09 como la OEM. Fallback a AIDL.
         try {
             if (mKernel != null) {
                 mKernel.requestRaw(Qs6KernelMcuClient.buildFmSetStereoOn(enable));
@@ -672,9 +934,7 @@ public class QS6Engine implements RadioEngine {
             intentApp.putExtra("extra_app_id", APP_ID_RADIO);
             intentApp.putExtra("extra_app_operation", 0); // 0 = EXIT/OUT
             mContext.sendBroadcast(intentApp);
-
-            // 4. Apagar persistencia en settings
-            Settings.System.putInt(mContext.getContentResolver(), KEY_NWD_RADIO_BACK_SERVICE_ON, 0);
+            // (Ya no se escribe nwd_radio_back_service_on: clave inexistente en la OEM.)
         } catch (Exception e) {
             Log.w(TAG, "Error en closeDevice", e);
         }
@@ -746,6 +1006,7 @@ public class QS6Engine implements RadioEngine {
 
     private void pollNwdSettingsAndFire() {
         if (mContext == null) return;
+        if (mDirectRx) return; // con RX directo del MCU, Settings (escrito por el servicio OEM) sobra
         android.content.ContentResolver cr = mContext.getContentResolver();
 
         int band = mCurrentBand;
@@ -762,8 +1023,13 @@ public class QS6Engine implements RadioEngine {
             if (mCallback != null) mCallback.onBandChanged(band);
         }
         boolean freqChanged = (freqKhz > 0 && freqKhz != mCurrentFreq);
+        final long sinceTune = android.os.SystemClock.elapsedRealtime() - mLastTuneCmdMs;
+        // Tras un tune propio, mientras Settings no refleje la frecuencia pedida, PS/RT/PTY de Settings
+        // son de la emisora anterior: no pintarlos (antes solo se filtraba la frecuencia).
+        final boolean staleRdsWindow = mPendingTuneFreq > 0
+                && sinceTune < TUNE_SETTINGS_GUARD_MS
+                && freqKhz != mPendingTuneFreq;
         if (freqChanged && mPendingTuneFreq > 0) {
-            long sinceTune = android.os.SystemClock.elapsedRealtime() - mLastTuneCmdMs;
             if (sinceTune < TUNE_SETTINGS_GUARD_MS && freqKhz != mPendingTuneFreq) {
                 // Valor obsoleto de Settings (el MCU aún no escribió la nueva): no revertir.
                 Log.d(TAG, "poll settings: ignorando freq " + freqKhz + " (tune pendiente a "
@@ -775,14 +1041,25 @@ public class QS6Engine implements RadioEngine {
         }
         if (freqChanged) {
             mCurrentFreq = freqKhz;
+            resetRdsDedupe();
             if (mCallback != null) mCallback.onFrequencyChanged(freqKhz);
         }
+        if (bandChanged) resetRdsDedupe();
 
-        // PS: hex de 8 bytes (16 hex) según RE §D.4
+        if (staleRdsWindow) {
+            Log.d(TAG, "poll settings: ignorando PS/RT/PTY (tune pendiente a " + mPendingTuneFreq + ")");
+            return;
+        }
+
+        // PS: hex de 8 bytes (16 hex) según RE §D.4.
+        // Sin repetir: nuestras propias escrituras del espejo redisparan este observer.
         try {
             String hexPs = Settings.System.getString(cr, KEY_NWD_RADIO_CURRENT_PS_DATA);
             String ps = decodeHexPsToString(hexPs);
-            if (ps != null && !ps.isEmpty() && mCallback != null) mCallback.onRdsName(ps);
+            if (ps != null && !ps.isEmpty() && !ps.equals(mLastPsFired) && mCallback != null) {
+                mLastPsFired = ps;
+                mCallback.onRdsName(ps);
+            }
         } catch (Throwable ignored) {}
 
         // RT/PTY: solo si el firmware publica claves (no garantizado).
@@ -802,8 +1079,23 @@ public class QS6Engine implements RadioEngine {
 
         try {
             String pty = Settings.System.getString(cr, KEY_NWD_RADIO_CURRENT_PTY);
-            if (pty != null && !pty.trim().isEmpty() && mCallback != null) mCallback.onRdsPty(pty);
+            if (pty != null) {
+                pty = pty.trim();
+                if (!pty.isEmpty() && !pty.equals(mLastPtyFired) && mCallback != null) {
+                    mLastPtyFired = pty;
+                    mCallback.onRdsPty(pty);
+                }
+            }
         } catch (Throwable ignored) {}
+    }
+
+    /** Último PS/PTY emitido desde Settings (solo hilo principal); se olvida al cambiar de dial. */
+    private String mLastPsFired = "";
+    private String mLastPtyFired = "";
+
+    private void resetRdsDedupe() {
+        mLastPsFired = "";
+        mLastPtyFired = "";
     }
 
     private void clearRtIfNeeded(boolean alsoClearSettings) {
@@ -861,12 +1153,12 @@ public class QS6Engine implements RadioEngine {
             return;
         }
         int nwdFreq = (band < 3) ? freqKhz / 10 : freqKhz;
-        int source = radioActive ? SOURCE_RADIO : SOURCE_ANDROID;
         boolean any = false;
         any |= safePutSystemInt(cr, KEY_NWD_RADIO_CURRENT_FREQ, nwdFreq);
         any |= safePutSystemInt(cr, KEY_NWD_RADIO_CURRENT_BAND, band);
-        any |= safePutSystemInt(cr, KEY_MCU_CURRENT_SOURCE, source);
-        any |= safePutSystemInt(cr, KEY_NWD_RADIO_BACK_SERVICE_ON, radioActive ? 1 : 0);
+        // mcu_current_source lo escribe el kernel NWD (SourceMgr/MCUDeviceManager) al cambiar de fuente;
+        // si lo escribíamos nosotros, falseábamos el estado que lee maybeRequestPlayAudioOnStartup().
+        // nwd_radio_back_service_on no aparece en ningún smali OEM: ya no se escribe.
         if (psName != null && !psName.isEmpty()) {
             try {
                 String hexPs = bytesToHex(psName.getBytes("UTF-8"));

@@ -32,6 +32,13 @@ public class NWDTunerAdapter {
      * reconexión pendiente o muerte del binder se ignora (evita reconexión zombi tras liberar).
      */
     private volatile boolean mWantBound = false;
+    /**
+     * bindService() lanzado y sin respuesta aún. Antes, cada connect() (constructor, init() y warmup)
+     * hacía unbind+bind del bind en vuelo y lo reiniciaba. Pasado BIND_STALE_MS se permite re-vincular.
+     */
+    private volatile boolean mBindInFlight = false;
+    private volatile long mBindStartedMs = 0L;
+    private static final long BIND_STALE_MS = 5000L;
 
     // QS6/NWD: tras reboot el servicio OEM puede estar "frío" (driver /dev/NwdRadio no listo).
     // Implementamos reintentos con backoff para reenganchar callbacks sin depender de abrir la app nativa.
@@ -44,6 +51,7 @@ public class NWDTunerAdapter {
     private final ServiceConnection mConnection = new ServiceConnection() {
         @Override
         public void onServiceConnected(ComponentName name, IBinder service) {
+            mBindInFlight = false;
             if (!mWantBound) {
                 // Bind en vuelo que llega tras disconnect(): soltarlo, no revivir la conexión.
                 Log.d(TAG, "onServiceConnected tras disconnect(): ignorado");
@@ -92,6 +100,7 @@ public class NWDTunerAdapter {
 
         @Override
         public void onServiceDisconnected(ComponentName name) {
+            mBindInFlight = false;
             mService = null;
             mIsBound = false;
             Log.w(TAG, "NWD RadioService desconectado.");
@@ -125,6 +134,7 @@ public class NWDTunerAdapter {
 
     public void disconnect() {
         mWantBound = false;
+        mBindInFlight = false;
         // Cancelar reconexiones pendientes (scheduleReconnect): si no, re-vinculaban tras liberar.
         mMainHandler.removeCallbacksAndMessages(null);
         mReconnectScheduled = false;
@@ -156,6 +166,11 @@ public class NWDTunerAdapter {
     public void bind() {
         mWantBound = true;
         if (mIsBound) return;
+        final long now = android.os.SystemClock.elapsedRealtime();
+        if (mBindInFlight && now - mBindStartedMs < BIND_STALE_MS) {
+            Log.d(TAG, "bind(): ya hay un bind en vuelo, no se reinicia");
+            return;
+        }
         try {
             Intent svc = new Intent("com.nwd.radio.service.ACTION_RADIO_SERVICE");
             svc.setPackage("com.nwd.radio.service");
@@ -169,8 +184,16 @@ public class NWDTunerAdapter {
 
             // Rebind limpio si quedó un bind a medias.
             try { mContext.unbindService(mConnection); } catch (Exception ignored) {}
-            mContext.bindService(svc, mConnection, Context.BIND_AUTO_CREATE);
+            mBindInFlight = true;
+            mBindStartedMs = now;
+            boolean ok = mContext.bindService(svc, mConnection, Context.BIND_AUTO_CREATE);
+            if (!ok) {
+                mBindInFlight = false;
+                Log.w(TAG, "bindService(NWD RadioService) devolvió false");
+                scheduleReconnect("bindFalse");
+            }
         } catch (Exception e) {
+            mBindInFlight = false;
             Log.e(TAG, "Error al vincular el servicio NWD", e);
             scheduleReconnect("bindException");
         }
@@ -370,6 +393,17 @@ public class NWDTunerAdapter {
                 mService.INTRO();
             } catch (RemoteException e) {
                 Log.e(TAG, "Error en INTRO", e);
+            }
+        }
+    }
+
+    /** LOC/DX (OEM {@code RadioFeature.setNearOn}). */
+    public void setNearOn(boolean on) {
+        if (mService != null) {
+            try {
+                mService.setNearOn(on);
+            } catch (RemoteException e) {
+                Log.e(TAG, "Error en setNearOn", e);
             }
         }
     }
