@@ -9,6 +9,11 @@ Qué se hizo cada día, lo más reciente arriba. Estado actual y pendientes: `HA
 - TA desactivado en NWD (`545139f4`): barría el dial y abría la app OEM. alpha14 (`58dfe9a8`): recupera la fuente de audio al cerrar la app OEM con OpenRadioFM en pantalla.
 - Validado en el coche: seek, nombres, llamada, marcha atrás y arranque en frío sin la app OEM.
 - Rama `v6` pusheada a `origin/v6` (aún sin PR ni merge a `main`).
+- **Tarde — revisión sin dispositivos** (2 exploradores, Cursor y Antigravity; `INFORMES/REVISION_MOTORES_Y_APK_2026-12-14.md`): fallos de motores, código muerto, partes comunes y peso del APK; contrastado con los firmwares de `02_DISPOSITIVOS` (SPD, Jancar, TS/MTK8259, FYT, K706).
+- `13eed8cf`: APK 13,9 → 8,3 MB (fuera Compose, media3 dash/rtsp/okhttp y logo de 1 MB). Supabase: 0 streams DASH/RTSP entre 15.463. Probado en el NWD: FM y streaming.
+- `71ee47ca`: SPD (mute mandaba CMD_RESET, AM ×100, bandas FM/AM, CMD_SET_FREQ), Jancar y FYT (no cerrarse al cambiar de layout, AM sin FmService). Sin probar en HU.
+- `188bc2ec`: K706 (quitar el IMcuListener antes de re-registrar, banda por índice 0xA0 0x06, cierres con try). Sin probar en HU.
+- `60282d7c`: NWD volante en segundo plano. El receptor de teclas no se registraba; las teclas 0x3E/0x3F también las atiende la radio OEM con `prefeb()` (saltaba a AM): corregimos a nuestra memoria a los 450 ms. Probado en el coche (6 pulsaciones OK; queda la etiqueta FM2).
 
 ## 2026-12-13
 - **v6 (noche):** auditoría y descubrimiento en el HU de que el audio FM de MT8163 es un bucle `AudioRecord 1998 → AudioTrack`; con `FmRadioBinder` + `FmAudioBridge` OpenRadioFM suena sin la app OEM (alpha1–3 probadas en el coche por adb, mute OK).

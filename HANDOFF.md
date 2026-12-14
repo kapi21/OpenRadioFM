@@ -1,6 +1,25 @@
 # HANDOFF — OpenRadioFM (único handoff activo)
 
-_Última sesión: 2026-12-14 — v6: NWD habla directo con el MCU (alpha14 instalada y probada en el coche NWD)_
+_Última sesión: 2026-12-14 (tarde) — v6: APK 8,3 MB, motores revisados contra firmware, volante NWD en segundo plano_
+
+## Tarde 2026-12-14 (rama `v6`, 4 commits sin push: `13eed8cf`…`60282d7c`)
+- **Instalada en el NWD** (adb `192.168.1.139:38877`) la build con todo lo de abajo; sigue llamándose
+  `6.0-alpha14-nwdsrc` (versionCode 70): subir versión antes de repartirla.
+- **APK 13,9 → 8,3 MB:** fuera Compose, media3 dash/rtsp/okhttp y `ic_app_logo_p2.png`. FM y streaming
+  probados en el NWD; falta mirar el pack de iconos de color.
+- **Volante NWD en segundo plano:** teclas `0x3E`/`0x3F` (CAN) vía `com.nwd.action.ACTION_KEY_VALUE`. El
+  receptor se registra ya en `RadioMediaService.onCreate`. La radio OEM atiende la misma tecla con
+  `prefeb()` (memorias de la MCU, recorren FM1..AM2) → `handleNwdSteeringPresetKey` aplica nuestra memoria
+  450 ms después. Probado OK; queda la etiqueta FM2 (la MCU no vuelve a FM1 con la sintonía dentro de FM)
+  y un instante del 87,5 OEM. Decidido dejarlo así.
+- **Motores sin HU** (según firmware descompilado; sin probar): SPD, Jancar, FYT y K706. Pendientes que
+  necesitan equipo o issues: doble camino tune/seek de Jancar (se mantiene a propósito), mute de TS/MTK8259
+  (`Mute()` siempre silencia), canal SYU de FYT, charset RDS de K706, vigilante MCU de K706.
+- **MT8163 volante:** sin cambios. Ya lo recibe la MediaSession; posible `McuManager.setOnEventListener`
+  (sin permiso en el framework volcado) para diagnóstico cuando haya un usuario con mandos.
+- Pendiente de la revisión: R8 (reglas `-keep` en el informe), código muerto, clase base de motores,
+  conversión de frecuencias común, polling de SPD en el hilo principal.
+- Informe completo: `INFORMES/REVISION_MOTORES_Y_APK_2026-12-14.md` (fuera de git).
 
 ## NWD (QS6 G5) directo al MCU — 2026-12-14 (rama `v6`)
 - **APK actual:** `6.0-alpha14-nwdsrc` (versionCode 70) en `_RELEASES/`, **instalada en el HU NWD** (G5 «bengal»,
