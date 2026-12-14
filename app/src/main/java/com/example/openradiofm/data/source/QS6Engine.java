@@ -691,8 +691,10 @@ public class QS6Engine implements RadioEngine {
             bit = RDS_BIT_AF;
             on = !mIsAfEnabled;
         } else if (type == 2) {
-            bit = RDS_BIT_TA;
-            on = !mIsTaEnabled;
+            // TA desactivado en NWD (14-dic-2026): al activarlo (máscara 0x8b) el MCU empezó a barrer el
+            // dial buscando una emisora con tráfico y el kernel abrió la app de radio OEM.
+            Log.i(TAG, "TA no disponible en NWD (desactivado: barre el dial y abre la app OEM)");
+            return;
         } else if (type == 0) {
             // RDS global = bit 0x80: el MCU lo informa en su máscara (dt 0x08 = 0x80/0x88 en la prueba
             // del 14-dic-2026), así que existe aunque la app OEM no lo use.
