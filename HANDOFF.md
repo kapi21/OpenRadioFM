@@ -28,8 +28,9 @@ _Última sesión: 2026-12-14 — v6: NWD habla directo con el MCU (alpha12, prob
   en segundo plano no (source 0 también es Spotify/BT). Probado: vuelve en <1 s.
 - **Probado 14-dic:** llamada y marcha atrás con OpenRadioFM sonando → el audio vuelve y no se abre la app OEM (en el
   log no hubo cambio de fuente; el HU tiene «seguir sonando» en marcha atrás).
-- **Pendiente NWD:** ver si el kernel abre la app OEM al arrancar el coche; quitar los parches de arranque del 87,5 si el reenvío de sintonía basta;
-  memoria «CaTEN…» dañada durante la prueba; decidir cuándo quitar el respaldo AIDL.
+- **Probado 14-dic:** arranque en frío del coche → no se abre la app OEM. Memoria «CaTEN…» ya corregida.
+- **Pendiente NWD:** quitar los parches de arranque del 87,5 si el reenvío de sintonía basta; decidir cuándo quitar
+  el respaldo AIDL (tras más uso de la alpha14).
 
 ## v6 en marcha (rama `v6`, local, 9 commits por delante de `main`, sin push; último `ee3b2c19`)
 - **APK para probar (2026-12-14):** `6.0-alpha9-mt8163direct` (versionCode 65, 13,4 MB) en
