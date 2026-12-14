@@ -23,7 +23,9 @@ _Última sesión: 2026-12-14 — v6: NWD habla directo con el MCU (alpha12, prob
   «need to start app» → probable causa de que se abra la app OEM (TA, y quizá cámara/llamada/arranque: por probar).
   La app OEM tiene `KEY_ExitSource_ByBackKey=1`: al salir con Atrás pasa la fuente a 0 (launcher); OpenRadioFM la
   recupera si vuelve al frente (270 ms), si no se queda muda. `responseSourceState` no llegó a nuestro callback.
-  Recuperar sola en segundo plano es arriesgado (source 0 también es Spotify/BT): no hecho.
+  Cerrar la app OEM desde recientes también la pasa a 0. **alpha14:** con OpenRadioFM en pantalla se recupera
+  (observador de `mcu_current_source` + al volver al frente) y al sintonizar/seek se pide la fuente si no es la radio;
+  en segundo plano no (source 0 también es Spotify/BT). Probado: vuelve en <1 s.
 - **Probado 14-dic:** llamada y marcha atrás con OpenRadioFM sonando → el audio vuelve y no se abre la app OEM (en el
   log no hubo cambio de fuente; el HU tiene «seguir sonando» en marcha atrás).
 - **Pendiente NWD:** ver si el kernel abre la app OEM al arrancar el coche; quitar los parches de arranque del 87,5 si el reenvío de sintonía basta;

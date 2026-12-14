@@ -104,6 +104,7 @@ public class QS6Engine implements RadioEngine {
         try { mAdapter.connect(); } catch (Throwable ignored) {}
 
         try { registerNwdSettingsObservers(); } catch (Throwable ignored) {}
+        try { registerSourceObserver(); } catch (Throwable ignored) {}
 
         // Tras reboot, el servicio OEM puede tardar en estar operativo si la radio nativa no se abrió.
         // Hacemos un "kick" suave: si no hay cambios RX en los primeros segundos, pedimos re-bind.
@@ -304,6 +305,7 @@ public class QS6Engine implements RadioEngine {
         // reconectar AIDL o re-pedir SOURCE_RADIO tras el cierre.
         mMainHandler.removeCallbacksAndMessages(null);
         try { unregisterNwdSettingsObservers(); } catch (Throwable ignored) {}
+        try { unregisterSourceObserver(); } catch (Throwable ignored) {}
         try { if (mKernel != null) mKernel.disconnect(); } catch (Throwable ignored) {}
         mAutoScanOemPreferred = false;
         if (mAdapter != null) {
@@ -314,6 +316,67 @@ public class QS6Engine implements RadioEngine {
         }
         mCallback = null;
         RadioServiceController.clearSharedLocalEngineIfSame(this);
+    }
+
+    // =============================================================================================
+    // Fuente de audio NWD (mcu_current_source, la escribe el kernel). Probado 14-dic-2026: al cerrar la
+    // app OEM desde recientes el kernel pasa la fuente a 0 (launcher) y la radio se queda muda aunque
+    // OpenRadioFM siga en pantalla. No se recupera en segundo plano a ciegas: 0 también es Spotify/BT.
+    // =============================================================================================
+
+    private ContentObserver mSourceObserver;
+
+    private int readMcuSource() {
+        try {
+            return Settings.System.getInt(mContext.getContentResolver(), KEY_MCU_CURRENT_SOURCE, -1);
+        } catch (Throwable t) {
+            return -1;
+        }
+    }
+
+    /** Si el usuario actúa sobre la radio y la fuente no es la radio, pedirla antes de la orden. */
+    private void ensureRadioSource(String why) {
+        if (mContext == null || mReleased || !isRadioAudioActive()) return;
+        final int src = readMcuSource();
+        if (src >= 0 && src != SOURCE_RADIO) {
+            Log.i(TAG, "Fuente " + src + " ≠ radio al hacer " + why + ": pidiendo SOURCE_RADIO");
+            mLastRequestPlayAudioWallMs = 0L; // que no lo frene el anti-ráfagas
+            requestPlayAudio();
+        }
+    }
+
+    private void registerSourceObserver() {
+        if (mContext == null || mSourceObserver != null) return;
+        mSourceObserver = new ContentObserver(mMainHandler) {
+            @Override
+            public void onChange(boolean selfChange) {
+                final int src = readMcuSource();
+                if (src == SOURCE_RADIO || src < 0) return;
+                if (!isRadioAudioActive()) return;
+                if (!com.example.openradiofm.ui.main.MainActivity.isMainActivityResumed()) {
+                    Log.d(TAG, "Fuente → " + src + " con la app en segundo plano: no se recupera");
+                    return;
+                }
+                // Dar tiempo a que otra fuente legítima se asiente; volver a comprobar antes de pedir.
+                mMainHandler.postDelayed(() -> {
+                    if (mReleased || !isRadioAudioActive()) return;
+                    if (!com.example.openradiofm.ui.main.MainActivity.isMainActivityResumed()) return;
+                    final int now = readMcuSource();
+                    if (now == SOURCE_RADIO || now < 0) return;
+                    Log.i(TAG, "Fuente → " + now + " con OpenRadioFM en pantalla: recuperando SOURCE_RADIO");
+                    mLastRequestPlayAudioWallMs = 0L;
+                    requestPlayAudio();
+                }, 700L);
+            }
+        };
+        mContext.getContentResolver().registerContentObserver(
+                Settings.System.getUriFor(KEY_MCU_CURRENT_SOURCE), false, mSourceObserver);
+    }
+
+    private void unregisterSourceObserver() {
+        if (mContext == null || mSourceObserver == null) return;
+        try { mContext.getContentResolver().unregisterContentObserver(mSourceObserver); } catch (Throwable ignored) {}
+        mSourceObserver = null;
     }
 
     // =============================================================================================
@@ -539,6 +602,7 @@ public class QS6Engine implements RadioEngine {
         });
     }
     @Override public void seekUp() {
+        ensureRadioSource("seekUp");
         // Seek de emisora (salto de estación): actionType 3/4 en protocolo NWD.
         if (mAutoScanOemPreferred) {
             try { if (mAdapter != null) mAdapter.seek(true); } catch (Throwable ignored) {}
@@ -555,6 +619,7 @@ public class QS6Engine implements RadioEngine {
         try { if (mAdapter != null) mAdapter.seek(true); } catch (Throwable ignored) {}
     }
     @Override public void seekDown() {
+        ensureRadioSource("seekDown");
         if (mAutoScanOemPreferred) {
             try { if (mAdapter != null) mAdapter.seek(false); } catch (Throwable ignored) {}
             return;
@@ -765,6 +830,7 @@ public class QS6Engine implements RadioEngine {
         mLastRequestedFreq = freqKhz;
         mLastRequestedBand = band;
         markTuneCommand(freqKhz);
+        ensureRadioSource("tune");
         if (mAutoScanOemPreferred) {
             try { if (mAdapter != null) mAdapter.tuneWithBand(freqKhz, band); } catch (Throwable ignored) {}
             return;
@@ -793,6 +859,7 @@ public class QS6Engine implements RadioEngine {
 
     @Override
     public void stepUp() {
+        ensureRadioSource("stepUp");
         // En QS6/NWD, el “paso fino” observado en campo se corresponde con ACTION (1,1)/(2,1).
         if (mAutoScanOemPreferred) {
             tune(mCurrentFreq + 50);
@@ -811,6 +878,7 @@ public class QS6Engine implements RadioEngine {
 
     @Override
     public void stepDown() {
+        ensureRadioSource("stepDown");
         if (mAutoScanOemPreferred) {
             tune(mCurrentFreq - 50);
             return;
