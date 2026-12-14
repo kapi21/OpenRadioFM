@@ -24,7 +24,9 @@ _Última sesión: 2026-12-14 — v6: NWD habla directo con el MCU (alpha12, prob
   La app OEM tiene `KEY_ExitSource_ByBackKey=1`: al salir con Atrás pasa la fuente a 0 (launcher); OpenRadioFM la
   recupera si vuelve al frente (270 ms), si no se queda muda. `responseSourceState` no llegó a nuestro callback.
   Recuperar sola en segundo plano es arriesgado (source 0 también es Spotify/BT): no hecho.
-- **Pendiente NWD:** ver si el kernel abre la app OEM al volver de cámara/llamada/arranque y cómo evitarlo; quitar los parches de arranque del 87,5 si el reenvío de sintonía basta;
+- **Probado 14-dic:** llamada y marcha atrás con OpenRadioFM sonando → el audio vuelve y no se abre la app OEM (en el
+  log no hubo cambio de fuente; el HU tiene «seguir sonando» en marcha atrás).
+- **Pendiente NWD:** ver si el kernel abre la app OEM al arrancar el coche; quitar los parches de arranque del 87,5 si el reenvío de sintonía basta;
   memoria «CaTEN…» dañada durante la prueba; decidir cuándo quitar el respaldo AIDL.
 
 ## v6 en marcha (rama `v6`, local, 9 commits por delante de `main`, sin push; último `ee3b2c19`)
