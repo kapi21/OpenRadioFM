@@ -1,11 +1,12 @@
 # HANDOFF — OpenRadioFM (único handoff activo)
 
-_Última sesión: 2026-12-14 — v6: NWD habla directo con el MCU (alpha12, probado en el coche)_
+_Última sesión: 2026-12-14 — v6: NWD habla directo con el MCU (alpha14 instalada y probada en el coche NWD)_
 
 ## NWD (QS6 G5) directo al MCU — 2026-12-14 (rama `v6`)
-- **Probado en el HU** (NWD G5 «bengal», Android 13, adb wifi `192.168.1.139`, puerto cambia: Opciones de desarrollador →
-  Depuración inalámbrica): `6.0-alpha12-nwdrx` (versionCode 68) en `_RELEASES/`. Seek sin abrir el buscador, nombres
-  correctos y sonido continuo.
+- **APK actual:** `6.0-alpha14-nwdsrc` (versionCode 70) en `_RELEASES/`, **instalada en el HU NWD** (G5 «bengal»,
+  Android 13, adb wifi `192.168.1.139`; el puerto cambia cada vez: Opciones de desarrollador → Depuración inalámbrica;
+  la conexión se cae a menudo). Lleva también todo lo de MT8163 (alpha9). Probado: seek sin abrir el buscador, nombres
+  correctos, sonido continuo, llamada, marcha atrás, arranque en frío; sin cierres en `logcat -b crash`.
 - **Órdenes** por `com.nwd.kernel` (`IKernelFeature.request`, tramas `F0 len 03 dt 00 … CS`). **Estado** también directo:
   `Qs6KernelMcuClient` se registra con `registCallback` (transacción 2) como `IKernelCallback` (tipo 03) y `QS6Engine.handleKernelFrame`
   lo interpreta. El AIDL `com.nwd.radio.service` y `Settings nwd_radio_*` quedan solo de respaldo (`mDirectRx`).
@@ -32,10 +33,9 @@ _Última sesión: 2026-12-14 — v6: NWD habla directo con el MCU (alpha12, prob
 - **Pendiente NWD:** quitar los parches de arranque del 87,5 si el reenvío de sintonía basta; decidir cuándo quitar
   el respaldo AIDL (tras más uso de la alpha14).
 
-## v6 en marcha (rama `v6`, local, 9 commits por delante de `main`, sin push; último `ee3b2c19`)
-- **APK para probar (2026-12-14):** `6.0-alpha9-mt8163direct` (versionCode 65, 13,4 MB) en
-  `_RELEASES/OpenRadioFM — v6.0-alpha9-mt8163direct-TEST.apk` y copiada en `H:\` (hash comprobado).
-  **Sin probar en el HU** desde la alpha3. Instala encima de la 5.8 (misma firma debug).
+## v6 en marcha (rama `v6`, local, 16 commits por delante de `main` + cierre, sin push)
+- **MT8163:** alpha4–9 **sin probar en el HU** desde la alpha3. Para probar, mejor la alpha14 (incluye MT8163 + NWD;
+  en `H:\` solo están alpha9, alpha10 y alpha11). Instala encima de la 5.8 (misma firma debug).
 - **Qué probar:** permiso de audio al abrir → FM suena sin `com.hcn.autoradio`; mute que se queda; FM ↔ streaming;
   notificación (logo, MHz, flechas, botón de sonido que cambia, abrir sin duplicar la app); icono nuevo
   (si sale el viejo, caché del launcher → reiniciar). Con adb: que NO aparezca `Start proc ...com.hcn.autoradio`.
@@ -66,7 +66,7 @@ Workspace `K706_RE`: RE/firmware de autoradios Android. Trabajo activo: **OpenRa
 Otros handoffs (no activos): `..\02_DISPOSITIVOS\Junsun V9 Plus\README_SPD_HANDOFF.md`, `HANDOFF_K706_ROOT.md`, `_ARCHIVO/handoffs-historicos/`, `_DOCS/` (histórico).
 
 ## Objetivo actual
-**v6** (rama `v6`): MT8163 independiente de la app OEM + pulido. `main` sigue en v5.8 (release `ac0ca3ee`).
+**v6** (rama `v6`): MT8163 y NWD independientes de la app OEM + pulido. `main` sigue en v5.8 (release `ac0ca3ee`).
 
 ---
 

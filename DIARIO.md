@@ -2,6 +2,13 @@
 
 Qué se hizo cada día, lo más reciente arriba. Estado actual y pendientes: `HANDOFF.md`.
 
+## 2026-12-14
+- Auditoría del motor NWD (QS6 G5) contra el smali OEM (`INFORMES/AUDITORIA_NWD.md`): estéreo mal mandado, desmute que no sonaba, sintonía de arranque perdida, PS pegado, etc.; alpha10 con las mejoras.
+- Probado en el coche por adb: una app de terceros puede registrarse en `com.nwd.kernel` y recibir las tramas del MCU (sonda alpha11).
+- alpha12 (`23e66ea6`): NWD lee el estado directo del MCU, con el servicio OEM de respaldo. Fallo encontrado y corregido en el coche: el seek abría el buscador y se colaban nombres de la emisora anterior en memorias.
+- TA desactivado en NWD (`545139f4`): barría el dial y abría la app OEM. alpha14 (`58dfe9a8`): recupera la fuente de audio al cerrar la app OEM con OpenRadioFM en pantalla.
+- Validado en el coche: seek, nombres, llamada, marcha atrás y arranque en frío sin la app OEM.
+
 ## 2026-12-13
 - **v6 (noche):** auditoría y descubrimiento en el HU de que el audio FM de MT8163 es un bucle `AudioRecord 1998 → AudioTrack`; con `FmRadioBinder` + `FmAudioBridge` OpenRadioFM suena sin la app OEM (alpha1–3 probadas en el coche por adb, mute OK).
 - alpha4–9 en la rama `v6` (`d4533bae`…`ee3b2c19`, sin push): modo directo por defecto, fuga de repositorio, selector de motor, logo nuevo «Dial», notificación revisada, receptores protegidos y fallos de la revisión con Antigravity y Cursor CLI.
