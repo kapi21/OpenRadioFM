@@ -47,11 +47,12 @@ public class SpdEngine implements RadioEngine {
 
     private static final int CMD_SET_BAND = 0x2000;
     private static final int CMD_SET_LOCAL = 0x2002;
-    private static final int CMD_SET_PLAY_STATE = 0x2008;
+    // OEM RadioConstant: CMD_PLAY_STATE = 8199 (0x2007). 0x2008 es CMD_RESET (reinicia el tuner).
+    private static final int CMD_SET_PLAY_STATE = 0x2007;
     private static final int CMD_ENTER = 0x200B;
     private static final int CMD_EXIT = 0x200C;
-    /** Direct frequency set (kHz). */
-    private static final int CMD_SET_FM_FREQ_DIRECT = 0x200E;
+    /** Sintonía en kHz (FM y AM); el servicio para la búsqueda y elige banda por rango (como la UI OEM). */
+    private static final int CMD_SET_FREQ = 0x2001;
 
     private Context mContext;
     private String mClientType;
@@ -270,8 +271,8 @@ public class SpdEngine implements RadioEngine {
         post(() -> {
             if (mCallback != null) mCallback.onFrequencyChanged(mCurrentFreq);
         });
-        // “Direct MCU” path: set frequency directly.
-        sendCommand(CMD_SET_FM_FREQ_DIRECT, mCurrentFreq, 0, null);
+        // Igual que la UI OEM: CMD_SET_FREQ (8193). CMD_SET_FM_FREQ_DIRECT (8206) solo vale para FM y no para el seek.
+        sendCommand(CMD_SET_FREQ, mCurrentFreq, 0, null);
         requestRefresh(220);
         requestRefresh(800);
     }
@@ -351,14 +352,15 @@ public class SpdEngine implements RadioEngine {
 
     @Override
     public void stopScan() {
-        // Si ScanManager está en curso, él mismo controla la secuencia; aquí no detenemos OEM.
-        logInfo("scan_stop", "no-op (ScanManager propio)");
+        // ScanManager controla su secuencia; además paramos un seek OEM en curso (el servicio lo ignora si no busca).
+        logInfo("scan_stop", "cmd=SEEK_END");
+        sendCommand(CMD_STOP_SEARCH, 0, 0, null);
     }
 
     @Override
     public void bandCycle() {
-        int next = (mCurrentBand + 1) % 5;
-        setBand(next);
+        // El servicio SPD solo tiene "FM" y "AM": alternar entre las dos.
+        setBand(mCurrentBand >= 3 ? 0 : 3);
     }
 
     @Override
@@ -594,31 +596,24 @@ public class SpdEngine implements RadioEngine {
     }
 
     private static int normalizeFreq(int value) {
-        // SPD suele dar kHz (>= 10000). Si viniese “MHz x100” o similar, intentamos normalizar de forma conservadora.
+        // El servicio SPD trabaja en kHz en FM y AM (Tools.isFM: freq > 2000). AM (522-1710) se deja tal cual.
         if (value <= 0) return 0;
-        if (value < 2000) return value * 100; // fallback extremo
-        if (value < 20000) return value * 10;
+        if (value <= 2000) return value;
+        if (value < 20000) return value * 10; // FM en 10 kHz por si acaso
         return value;
     }
 
     private static int bandToIndex(String band) {
         if (band == null) return 0;
         String b = band.trim().toUpperCase(Locale.US);
-        if (b.contains("FM2")) return 1;
-        if (b.contains("FM3")) return 2;
-        if (b.contains("AM1")) return 3;
-        if (b.contains("AM2")) return 4;
+        // Bandas OEM (RadioConfig.xml): "FM", "AM", "OIRT", "FM_FAVORITES", "AM_FAVORITES".
+        if (b.startsWith("AM")) return 3;
         return 0;
     }
 
     private static String indexToBand(int idx) {
-        switch (idx) {
-            case 1: return "FM2";
-            case 2: return "FM3";
-            case 3: return "AM1";
-            case 4: return "AM2";
-            default: return "FM1";
-        }
+        // El servicio no tiene FM1/FM2/AM1…: índices UI 0-2 → "FM", 3-4 → "AM".
+        return idx >= 3 ? "AM" : "FM";
     }
 
     private static String bundleToString(Bundle b) {

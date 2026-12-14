@@ -302,6 +302,8 @@ public class JancarIviEngine implements RadioEngine {
     private void sendFactoryFmServiceTune(int freqKhz) {
         if (mContext == null) return;
         if (freqKhz <= 0) return;
+        // FmService OEM solo tiene camino FM (setIsFreqValid hace freq.valid*10 kHz). En AM no se envía.
+        if (freqKhz <= 20000) return;
         try {
             int normalized = normalizeFreqFor8227L(freqKhz);
             int freqValid = normalized / 10; // 87500->8750, 101700->10170
@@ -373,6 +375,11 @@ public class JancarIviEngine implements RadioEngine {
 
     @Override
     public void release(boolean isChangingConfigurations) {
+        // Cambio de configuración (giro/layout): la instancia se reutiliza (sSharedLocalEngine), no cerrar nada.
+        if (isChangingConfigurations) {
+            Log.d(TAG, "release: changingConfig=true, se mantiene abierto");
+            return;
+        }
         try {
             if (mRadio != null && mOpened) {
                 try {
@@ -394,6 +401,7 @@ public class JancarIviEngine implements RadioEngine {
         }
         mBound = false;
         mContext = null;
+        com.example.openradiofm.ui.main.RadioServiceController.clearSharedLocalEngineIfSame(this);
     }
 
     @Override

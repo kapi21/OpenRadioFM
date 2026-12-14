@@ -55,6 +55,14 @@ public final class FYTOemEngine implements RadioEngine {
         mCallback = null;
         mAppContext = null;
         mScanning = false;
+        com.example.openradiofm.ui.main.RadioServiceController.clearSharedLocalEngineIfSame(this);
+    }
+
+    @Override
+    public void release(boolean isChangingConfigurations) {
+        // Cambio de configuración (giro/layout): la instancia se reutiliza (sSharedLocalEngine), no anular el contexto.
+        if (isChangingConfigurations) return;
+        release();
     }
 
     @Override
