@@ -1,6 +1,38 @@
 # HANDOFF — OpenRadioFM (único handoff activo)
 
-_Última sesión: 2026-12-14 (noche) — v6: APK 8,3 MB, motores revisados, volante NWD en segundo plano; limpieza del repo en GitHub_
+_Última sesión: 2026-12-14 (última hora) — stream por emisora (radio-browser), volante NWD con FM1, MT8163 sin aviso; todo **sin commit**_
+
+## Hecho reciente (2026-12-14, última hora — sin commit en `v6`)
+- **APK de prueba:** `H:\OpenRadioFM - v6.0-alpha14-stream-volante-TEST.apk` (MD5 `432C1DD6…`; copia en `_RELEASES\`).
+  Sigue llamándose `6.0-alpha14-nwdsrc`: subir versión antes de repartirla. En el NWD está instalada la build anterior
+  (sin el cambio de FM1 de abajo).
+- **MT8163 probado por Jaime: todo funciona** (FM, streaming). Se quita el aviso «si la FM no responde, cierra la app»
+  al volver de streaming a FM (`OnlineStreamManager`, cadena `mt8163_stream_stopped_restart_hint` borrada en todos los idiomas).
+- **Stream por emisora (probado en el NWD: OK):** botón **STREAM** en el diálogo de editar emisora (entre LOGO y
+  ORIGINAL) → `DialogManager.showStreamSearchDialog`: nombre / país (español, inglés o código) / ciudad →
+  `RadioRepository.searchStreamCandidates` (radio-browser, `hidebroken`, por clics; la ciudad no filtra, ordena:
+  radio-browser no tiene campo ciudad). Se guarda en `USER_STREAM_<kHz>` (prefs `RadioStationNames`), aparte de
+  `STREAM_<kHz>` (caché de Supabase), y nunca se sube. **ORIGINAL** → `resetStreamToDefault`: borra los dos y vuelve
+  a pedir el de Supabase. Diálogo arriba con los campos en una fila (el teclado tapaba los campos en el coche).
+  Cadenas nuevas solo es/en. La búsqueda funciona aunque esté el modo offline (acción explícita del usuario).
+- **radio-browser:** `at1`, `nl1` y `fr1` caídos (14-dic). `RadioBrowserClient` usa `de1` + espejos `de2`, `fi1`,
+  `all`, con User-Agent `OpenRadioFM/<versión>`; arregla también la búsqueda antigua de logos (`WebRadioSource`).
+- **Volante NWD con la app delante:** el sistema **no** pasa las teclas del volante a la Activity
+  (`McuKeyReceiver: enable_android_key = 0`): solo llegan por `com.nwd.action.ACTION_KEY_VALUE` al receptor de
+  `RadioMediaService`, delante y detrás. Un intento de ignorarlo con la app delante se deshizo. Las frecuencias ya
+  iban bien (memorias de FM1), pero la etiqueta quedaba en FM2.
+- **Por qué FM2** (smali de `8925_Carkit_RadioService_VP2.2.7`, `RadioManager.setCurrentFrequency`): el MCU no tiene
+  orden para elegir FM1/2/3 dentro de FM (solo 0x0C/0x0D para pasar FM↔AM) e ignora la banda de la trama de
+  sintonía; tras el `prefeb()` OEM se queda en FM2. **Arreglo (sin probar):** `QS6Engine` fija la subbanda FM que
+  pidió la app (`sPinnedFm*`, estático) y la muestra mientras el MCU siga en esa frecuencia; se suelta al cambiar de
+  frecuencia o con `bandCycle`. El MCU sigue creyendo FM2 (no afecta).
+- jadx 1.5.0 se cuelga con ese APK OEM; `apktool d -r` (en `_ASSETS/descompilados/herramientas/`) va bien.
+
+## Pendiente (próxima sesión)
+1. Instalar la APK de H en el NWD y probar el volante delante (app) y detrás (launcher Agama): memorias y **FM1**.
+2. Si va bien: commit del código de hoy (stream, FM1, aviso MT8163; el diff está sin confirmar), subir versión y
+   seguir con la release 6.0 (MT8163 ya validado).
+3. Traducir las cadenas nuevas del buscador (solo es/en).
 
 ## Limpieza del repo en GitHub — 2026-12-14 (noche)
 - **`main` (`976da978`, con push):** fuera 298 de 300 fuentes de `docs/editor/ttf` (el editor solo usa
@@ -10,7 +42,7 @@ _Última sesión: 2026-12-14 (noche) — v6: APK 8,3 MB, motores revisados, vola
 - **Ramas remotas borradas:** `5.2.2`, `5.5-offline`, `5.2.0.MCU`, `K706_Root` (ya en `main`). Quedan `main`
   y `v6`. Releases y tags intactos; historial sin reescribir (clon ~485 MB).
 - `main` fusionada en `v6` en local (`4917602d`).
-- **Decisión de Jaime: `v6` sin publicar (ni push) hasta probar en MT8163.** `v6` va 7+ commits por delante
+- **Decisión de Jaime: `v6` sin publicar (ni push) hasta probar en MT8163.** (MT8163 ya probado OK el 14-dic.) `v6` va 7+ commits por delante
   de `origin/v6`.
 - Issues abiertas sin tocar: #14 «Frequency Freeze», #15 compatibilidad Aycetry 9109S-4G.
 
@@ -23,7 +55,7 @@ _Última sesión: 2026-12-14 (noche) — v6: APK 8,3 MB, motores revisados, vola
   receptor se registra ya en `RadioMediaService.onCreate`. La radio OEM atiende la misma tecla con
   `prefeb()` (memorias de la MCU, recorren FM1..AM2) → `handleNwdSteeringPresetKey` aplica nuestra memoria
   450 ms después. Probado OK; queda la etiqueta FM2 (la MCU no vuelve a FM1 con la sintonía dentro de FM)
-  y un instante del 87,5 OEM. Decidido dejarlo así.
+  y un instante del 87,5 OEM. Decidido dejarlo así (FM2: arreglo nuevo arriba, sin probar).
 - **Motores sin HU** (según firmware descompilado; sin probar): SPD, Jancar, FYT y K706. Pendientes que
   necesitan equipo o issues: doble camino tune/seek de Jancar (se mantiene a propósito), mute de TS/MTK8259
   (`Mute()` siempre silencia), canal SYU de FYT, charset RDS de K706, vigilante MCU de K706.

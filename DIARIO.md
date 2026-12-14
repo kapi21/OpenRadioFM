@@ -16,6 +16,10 @@ Qué se hizo cada día, lo más reciente arriba. Estado actual y pendientes: `HA
 - `60282d7c`: NWD volante en segundo plano. El receptor de teclas no se registraba; las teclas 0x3E/0x3F también las atiende la radio OEM con `prefeb()` (saltaba a AM): corregimos a nuestra memoria a los 450 ms. Probado en el coche (6 pulsaciones OK; queda la etiqueta FM2).
 - **Noche — limpieza del repo en GitHub** (`976da978` en `main`, con push): fuera 298 fuentes sin usar (~60 MB), imágenes del README a JPG, notas internas fuera de git (siguen en local), enlaces rotos; borradas las ramas `5.2.2`, `5.5-offline`, `5.2.0.MCU` y `K706_Root`. Fusionado en `v6` en local.
 - Decidido: `v6` no se publica ni se sube hasta probarla en MT8163.
+- **Última hora (sin commit):** MT8163 probado por Jaime, todo OK; quitado su aviso al volver de streaming a FM.
+- Stream por emisora: botón STREAM en el diálogo de editar emisora, buscador de radio-browser (nombre/país/ciudad), guardado solo en local, ORIGINAL vuelve al de Supabase. Probado en el NWD tras arreglar el teclado que tapaba los campos.
+- Volante NWD con la app delante: el NWD no pasa las teclas a la app (`enable_android_key = 0`); un primer arreglo que las ignoraba en primer plano se deshizo. Iba a nuestras memorias pero con etiqueta FM2: el MCU no permite elegir FM1 dentro de FM (smali OEM). Arreglo en `QS6Engine` (FM1 fijada por la app), sin probar.
+- APK de prueba en H: `v6.0-alpha14-stream-volante-TEST.apk`; las demás de H borradas por Jaime.
 
 ## 2026-12-13
 - **v6 (noche):** auditoría y descubrimiento en el HU de que el audio FM de MT8163 es un bucle `AudioRecord 1998 → AudioTrack`; con `FmRadioBinder` + `FmAudioBridge` OpenRadioFM suena sin la app OEM (alpha1–3 probadas en el coche por adb, mute OK).
