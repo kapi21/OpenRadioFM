@@ -14,6 +14,8 @@ Qué se hizo cada día, lo más reciente arriba. Estado actual y pendientes: `HA
 - `71ee47ca`: SPD (mute mandaba CMD_RESET, AM ×100, bandas FM/AM, CMD_SET_FREQ), Jancar y FYT (no cerrarse al cambiar de layout, AM sin FmService). Sin probar en HU.
 - `188bc2ec`: K706 (quitar el IMcuListener antes de re-registrar, banda por índice 0xA0 0x06, cierres con try). Sin probar en HU.
 - `60282d7c`: NWD volante en segundo plano. El receptor de teclas no se registraba; las teclas 0x3E/0x3F también las atiende la radio OEM con `prefeb()` (saltaba a AM): corregimos a nuestra memoria a los 450 ms. Probado en el coche (6 pulsaciones OK; queda la etiqueta FM2).
+- **Noche — limpieza del repo en GitHub** (`976da978` en `main`, con push): fuera 298 fuentes sin usar (~60 MB), imágenes del README a JPG, notas internas fuera de git (siguen en local), enlaces rotos; borradas las ramas `5.2.2`, `5.5-offline`, `5.2.0.MCU` y `K706_Root`. Fusionado en `v6` en local.
+- Decidido: `v6` no se publica ni se sube hasta probarla en MT8163.
 
 ## 2026-12-13
 - **v6 (noche):** auditoría y descubrimiento en el HU de que el audio FM de MT8163 es un bucle `AudioRecord 1998 → AudioTrack`; con `FmRadioBinder` + `FmAudioBridge` OpenRadioFM suena sin la app OEM (alpha1–3 probadas en el coche por adb, mute OK).

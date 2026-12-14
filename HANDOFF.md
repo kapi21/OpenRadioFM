@@ -1,8 +1,20 @@
 # HANDOFF — OpenRadioFM (único handoff activo)
 
-_Última sesión: 2026-12-14 (tarde) — v6: APK 8,3 MB, motores revisados contra firmware, volante NWD en segundo plano_
+_Última sesión: 2026-12-14 (noche) — v6: APK 8,3 MB, motores revisados, volante NWD en segundo plano; limpieza del repo en GitHub_
 
-## Tarde 2026-12-14 (rama `v6`, 4 commits sin push: `13eed8cf`…`60282d7c`)
+## Limpieza del repo en GitHub — 2026-12-14 (noche)
+- **`main` (`976da978`, con push):** fuera 298 de 300 fuentes de `docs/editor/ttf` (el editor solo usa
+  `DS-DIGI.TTF` y `Formula1-Bold_web_0.ttf`), imágenes v5 del README en JPG, 13 enlaces rotos del README
+  quitados. Notas internas **fuera de git, siguen en disco** (en `.gitignore`): `AGENTS.md`, `.continue/`,
+  `INDICE.md`, `HANDOFF_K706_ROOT.md`, `_ARCHIVO/`, `scratch/`, `tools/gen_main_activity_bootstrap.py`.
+- **Ramas remotas borradas:** `5.2.2`, `5.5-offline`, `5.2.0.MCU`, `K706_Root` (ya en `main`). Quedan `main`
+  y `v6`. Releases y tags intactos; historial sin reescribir (clon ~485 MB).
+- `main` fusionada en `v6` en local (`4917602d`).
+- **Decisión de Jaime: `v6` sin publicar (ni push) hasta probar en MT8163.** `v6` va 7+ commits por delante
+  de `origin/v6`.
+- Issues abiertas sin tocar: #14 «Frequency Freeze», #15 compatibilidad Aycetry 9109S-4G.
+
+## Tarde 2026-12-14 (rama `v6`, sin push: `13eed8cf`…`60282d7c`)
 - **Instalada en el NWD** (adb `192.168.1.139:38877`) la build con todo lo de abajo; sigue llamándose
   `6.0-alpha14-nwdsrc` (versionCode 70): subir versión antes de repartirla.
 - **APK 13,9 → 8,3 MB:** fuera Compose, media3 dash/rtsp/okhttp y `ic_app_logo_p2.png`. FM y streaming
@@ -82,7 +94,7 @@ _Última sesión: 2026-12-14 (tarde) — v6: APK 8,3 MB, motores revisados contr
   wifi `192.168.1.184:5555` (adb en `..\03_HERRAMIENTAS_Y_RECURSOS\tools\platform-tools\`; lento, ~60 KB/s).
 
 Workspace `K706_RE`: RE/firmware de autoradios Android. Trabajo activo: **OpenRadioFM**. Mapa de carpetas: `INDICE.md` (aquí y en `K706_RE\`).
-Otros handoffs (no activos): `..\02_DISPOSITIVOS\Junsun V9 Plus\README_SPD_HANDOFF.md`, `HANDOFF_K706_ROOT.md`, `_ARCHIVO/handoffs-historicos/`, `_DOCS/` (histórico).
+Otros handoffs (no activos): `..\02_DISPOSITIVOS\Junsun V9 Plus\README_SPD_HANDOFF.md`, `HANDOFF_K706_ROOT.md` y `_ARCHIVO/handoffs-historicos/` (solo en local, fuera de git desde 14-dic), `_DOCS/` (histórico).
 
 ## Objetivo actual
 **v6** (rama `v6`): MT8163 y NWD independientes de la app OEM + pulido. `main` sigue en v5.8 (release `ac0ca3ee`).
