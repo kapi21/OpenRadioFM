@@ -18,8 +18,13 @@ _Última sesión: 2026-12-14 — v6: NWD habla directo con el MCU (alpha12, prob
 - **TA desactivado en NWD:** al activarlo la radio barrió el dial sola y se abrió la app OEM.
 - Sonda de depuración solo-adb: `Qs6KernelProbeReceiver` (ver `INFORMES/PRUEBA_KERNEL_NWD.md`, fuera de git).
   Auditoría: `INFORMES/AUDITORIA_NWD.md`.
-- **Pendiente NWD:** recuperar el audio cuando otra app quita la fuente (al cerrar la app OEM la radio se quedó muda;
-  el kernel avisa con `responseSourceState`); quitar los parches de arranque del 87,5 si el reenvío de sintonía basta;
+- **Fuente de audio (adb 14-dic):** el gestor de fuentes del kernel (`nwdapp_SourceMgr`, proceso `com.nwd.kernel.setting`)
+  apunta la radio (AppId 8, SourceId 4) a **`com.nwd.radio`** aunque la pida OpenRadioFM, y en algunos cambios hace
+  «need to start app» → probable causa de que se abra la app OEM (TA, y quizá cámara/llamada/arranque: por probar).
+  La app OEM tiene `KEY_ExitSource_ByBackKey=1`: al salir con Atrás pasa la fuente a 0 (launcher); OpenRadioFM la
+  recupera si vuelve al frente (270 ms), si no se queda muda. `responseSourceState` no llegó a nuestro callback.
+  Recuperar sola en segundo plano es arriesgado (source 0 también es Spotify/BT): no hecho.
+- **Pendiente NWD:** ver si el kernel abre la app OEM al volver de cámara/llamada/arranque y cómo evitarlo; quitar los parches de arranque del 87,5 si el reenvío de sintonía basta;
   memoria «CaTEN…» dañada durante la prueba; decidir cuándo quitar el respaldo AIDL.
 
 ## v6 en marcha (rama `v6`, local, 9 commits por delante de `main`, sin push; último `ee3b2c19`)
