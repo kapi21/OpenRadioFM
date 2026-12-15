@@ -8,6 +8,9 @@ Qué se hizo cada día, lo más reciente arriba. Estado actual y pendientes: `HA
 - Cuadro «Buscar stream» alineado (`9362a39d`); icono con el dial más grande y alpha15 (`8f1b4ffc`).
 - Prueba con la radio original desactivada: la app va bien, pero tras reiniciar el launcher oficial quedó en blanco; reactivada
   la radio, sigue igual (causa sin confirmar). Jaime usa Agama. Decidido: no pedir a los usuarios que desactiven nada.
+- Junsun V7 (MT8768): decidido dejarlo como en la 5.8, sin modo directo (alpha16, sin commit, sin probar en equipo).
+- NWD: al apagar o quitar la app de recientes la radio se calla (alpha17, sin commit). Compila; sin probar en el coche. APK en `H:`.
+- MTK8259_8667: decidido no tocarlo.
 
 ## 2026-12-14
 - Auditoría del motor NWD (QS6 G5) contra el smali OEM (`INFORMES/AUDITORIA_NWD.md`): estéreo mal mandado, desmute que no sonaba, sintonía de arranque perdida, PS pegado, etc.; alpha10 con las mejoras.

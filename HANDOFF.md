@@ -1,6 +1,28 @@
 # HANDOFF — OpenRadioFM (único handoff activo)
 
-_Última sesión: 2026-12-15 — NWD sin la radio original (`a61e096f`…`8f1b4ffc`), icono más grande, alpha15; `v6` con push_
+_Última sesión: 2026-12-15 — alpha17 lista para probar (cierre en NWD y V7 como en la 5.8); su código sigue **sin commit** en la carpeta, hasta que Jaime la pruebe_
+
+## NWD: al cerrar la app se calla la radio — 2026-12-15 (código **sin commit**, sin probar en el coche)
+- **APK:** `_RELEASES/OpenRadioFM - v6.0-alpha17-TEST.apk` y en `H:\` (MD5 `503460d1…`, versionCode 73). Incluye también lo del V7.
+- **Problema (Jaime):** al quitarla de recientes o con el botón apagar, la radio seguía sonando.
+- **Causa:** de recientes, segura: el servicio no tenía `onTaskRemoved` y la fuente se quedaba en radio. Del botón, **sin confirmar**
+  (no hay registro): pedía fuente 0 pero dejaba servicio y sesión en PLAYING, y un «play» del launcher la volvía a encender.
+- **Cambio (solo QS6/NWD):** `MainActivity.powerOffNwd()` y `RadioMediaService.onTaskRemoved()` → `shutdownNwd()`: suelta la fuente,
+  cierra motor, sesión, foco, teclas y notificación, y para el servicio. `QS6Engine.release()` solo actúa una vez, no toca la fuente
+  si no es la radio y comprueba a los 0,8 y 1,8 s (log «Cierre: fuente = N»).
+- **Kernel NWD:** en `ACTION_APP_IN_OUT` la salida es operación **2**; la 0 que mandamos se ignora. No usar la 2: la pila guarda la
+  radio dos veces (por `REQUEST_CHANGE_SOURCE` y por `APP_IN_OUT`) y al quitar una vuelve a encender la otra. Vale `REQUEST_CHANGE_SOURCE` 0.
+- **Probar:** apagar y recientes → silencio y sin notificación; reabrir → suena sola; inicio, Atrás y otra app → sigue sonando;
+  girar/cambiar diseño → no se corta; con Spotify o Bluetooth sonando, quitar la app → no se cortan; volante tras cerrar → no la enciende.
+- **Límite:** «Forzar detención» o el limpiador de memoria no avisan a la app.
+
+## Junsun V7 / MT8768 como en la 5.8 — 2026-12-15 (código **sin commit**, sin probar en equipo)
+- El modo directo de la v6 solo arranca si el chip es MT8163 (`MT8163Engine.isDirectModeSupportedChip()`: Build.HARDWARE/BOARD
+  y `ro.*platform`). El V7 y cualquier chip no reconocido van por `com.hcn.autoradio` (contrato V31), sin puente ni permiso de
+  micrófono. El interruptor de modo ingeniería sale apagado y bloqueado en esos equipos.
+- **APK:** `_RELEASES/OpenRadioFM - v6.0-alpha16-TEST.apk` (MD5 `6d7af712…`, versionCode 72); sin instalar en ningún equipo. Sustituida por la alpha17.
+- **Comprobar en MT8163:** logcat `MT8163Engine` → «Chip [...]: modo directo permitido» (si no reconoce el chip, usaría la radio original).
+- No tenemos firmware ni APK de radio del V7; solo el parche de Csaba (`02_DISPOSITIVOS/MT8768`).
 
 ## NWD sin la radio original — 2026-12-15 (rama `v6`, `a61e096f`…`8f1b4ffc`)
 - **APK:** `_RELEASES/OpenRadioFM - v6.0-alpha15-TEST.apk` (MD5 `1b51aa3a…`, versionCode 71), instalada en el G5
@@ -56,10 +78,10 @@ _Última sesión: 2026-12-15 — NWD sin la radio original (`a61e096f`…`8f1b4f
 1. En el NWD, con la radio original funcionando (abrirla una vez): arranque en frío, AutoScan, memorias, volante, llamada,
    marcha atrás y streaming↔FM. Es como la tendrán los usuarios.
 2. Recuperar el launcher oficial o, al menos, saber por qué quedó en blanco.
-3. Reprobar en MT8163 la build final (lo probado OK el 14-dic es la alpha14).
+3. Reprobar en MT8163 la build final (lo probado OK el 14-dic es la alpha14), incluido que siga en modo directo.
 4. CHANGELOG (no hay entrada 6.0), README y web (siguen en 5.8); avisar de lo que no se ha probado en equipo:
    K706, SPD, Jancar, FYT y MTK8259_8667.
-5. Versión `6.0` + versionCode 72, APK final con la misma firma que la 5.8, probar actualización 5.8 → 6.0, fusionar `v6`
+5. Versión `6.0` + versionCode 74, APK final con la misma firma que la 5.8, probar actualización 5.8 → 6.0, fusionar `v6`
    en `main`, tag y GitHub Release.
 
 **Recomendable:** mandar antes la build a Luis (K706) y Csaba (MTK8259_8667).
@@ -95,7 +117,7 @@ _Última sesión: 2026-12-15 — NWD sin la radio original (`a61e096f`…`8f1b4f
 - Informe completo: `INFORMES/REVISION_MOTORES_Y_APK_2026-12-14.md` (fuera de git).
 
 ## NWD (QS6 G5) directo al MCU — 2026-12-14 (rama `v6`)
-- **APK de ese día (la actual es la alpha15):** `6.0-alpha14-nwdsrc` (versionCode 70) en `_RELEASES/`, probada en el HU NWD (G5 «bengal»,
+- **APK de ese día (la actual es la alpha17):** `6.0-alpha14-nwdsrc` (versionCode 70) en `_RELEASES/`, probada en el HU NWD (G5 «bengal»,
   Android 13, adb wifi `192.168.1.139`; el puerto cambia cada vez: Opciones de desarrollador → Depuración inalámbrica;
   la conexión se cae a menudo). Lleva también todo lo de MT8163 (alpha9). Probado: seek sin abrir el buscador, nombres
   correctos, sonido continuo, llamada, marcha atrás, arranque en frío; sin cierres en `logcat -b crash`.
@@ -166,7 +188,7 @@ Otros handoffs (no activos): `..\02_DISPOSITIVOS\Junsun V9 Plus\README_SPD_HANDO
 
 | Ítem | Valor |
 |------|--------|
-| Rama | Trabajo en `v6` = `origin/v6` (6.0-alpha15); `main` = `origin/main`, en 5.8 |
+| Rama | Trabajo en `v6`; código subido: 6.0-alpha15; alpha17 en local sin commit; `main` = `origin/main`, en 5.8 |
 | Release GitHub | **[v5.8](https://github.com/kapi21/OpenRadioFM/releases/tag/v5.8)** (Latest) |
 | Commit tag `v5.8` | `ac0ca3ee` |
 | App en tag | `5.8` / versionCode `55` |
@@ -204,7 +226,8 @@ Otros handoffs (no activos): `..\02_DISPOSITIVOS\Junsun V9 Plus\README_SPD_HANDO
 ## Decisiones
 - **5.8** = primer GitHub Release tras `v5.6-fusion`; `v5.7` local no se publicó.
 - Créditos About en `main` pero **APK de release sin ese delta** (aceptado).
-- PowerOff: MTK8259_8667 = CloseRadioCh+EnterMode(0); K706 = minimizar+SetChannel(4); MT8163 = mute MCU `muteForPowerOff`.
+- PowerOff: MTK8259_8667 = CloseRadioCh+EnterMode(0); K706 = minimizar+SetChannel(4); MT8163 = mute MCU `muteForPowerOff`;
+  NWD = cierre real (`powerOffNwd`).
 - Luces K706: `pref_hw_lights_invert` OFF por defecto.
 
 ## Binarios
