@@ -445,3 +445,73 @@ footer {
         grid-template-columns: 1fr;
     }
 }
+
+/* ===== Estética «Dial» (6.0): negro, aro blanco, aguja naranja, marcas grises ===== */
+:root {
+    --bg-dark: #101010;
+    --dial-ink: #141414;
+    --dial-ring: #f2f2f2;
+    --dial-tick: #8a8a8a;
+    --primary: #ff8c00;
+    --primary-glow: rgba(255, 140, 0, 0.35);
+    --text-muted: #a0a0a0;
+    --border-ui: #2c2c2c;
+    --panel-bg: #161616;
+}
+
+.carbon-bg {
+    background:
+        radial-gradient(circle at 85% 8%, rgba(255, 140, 0, 0.10) 0%, transparent 45%),
+        #101010;
+}
+
+/* sin rejilla de carbono: fondo limpio como el icono */
+.carbon-bg::before { display: none; }
+
+.ui-panel {
+    border-radius: 20px;
+    backdrop-filter: none;
+    box-shadow: none;
+}
+
+.feature-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45), 0 0 0 1px var(--primary);
+}
+
+.btn { border-radius: 14px; }
+.btn-primary { color: #111; }
+.btn-outline { background: transparent; border-color: var(--dial-ring); color: var(--dial-ring); }
+.btn-outline:hover { background: var(--dial-ring); color: #111; border-color: var(--dial-ring); }
+
+.app-desc { border-left: 4px solid var(--primary); border-radius: 2px; }
+
+/* título de sección: aguja naranja entre marcas de sintonía */
+.section-title { position: relative; padding-bottom: 1.6rem; }
+.section-title::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    width: 120px;
+    height: 18px;
+    transform: translateX(-50%);
+    background:
+        linear-gradient(var(--primary), var(--primary)) center / 4px 18px no-repeat,
+        linear-gradient(var(--dial-tick), var(--dial-tick)) 12px 50% / 3px 8px no-repeat,
+        linear-gradient(var(--dial-tick), var(--dial-tick)) 28px 50% / 3px 12px no-repeat,
+        linear-gradient(var(--dial-tick), var(--dial-tick)) 44px 50% / 3px 8px no-repeat,
+        linear-gradient(var(--dial-tick), var(--dial-tick)) 73px 50% / 3px 8px no-repeat,
+        linear-gradient(var(--dial-tick), var(--dial-tick)) 89px 50% / 3px 12px no-repeat,
+        linear-gradient(var(--dial-tick), var(--dial-tick)) 105px 50% / 3px 8px no-repeat;
+}
+
+/* logo de portada: el icono Dial, sin recortes */
+.hero > * { min-width: 0; }
+.hero-app-logo {
+    max-width: 100%;
+    border-radius: 22%;
+    filter: drop-shadow(0 0 28px rgba(255, 140, 0, 0.28));
+}
+.hero-app-logo:hover { transform: scale(1.04); }
+.hero-text h1 { color: var(--dial-ring); }
