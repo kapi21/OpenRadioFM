@@ -1,6 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 135 135" width="1024" height="1024">
   <!-- OpenRadioFM v6 · concepto A «Dial». Naranja #FF8C00, blanco #F2F2F2, fondo #141414 -->
   <rect width="135" height="135" rx="29.7" fill="#141414"/>
+  <g transform="translate(67.5 67.5) scale(1.4) translate(-67.5 -67.5)">
   <circle cx="67.5" cy="67.5" r="38" fill="none" stroke="#F2F2F2" stroke-width="9"/>
   <g fill="#8A8A8A">
     <rect x="42.5" y="61" width="3" height="13" rx="1.5"/>
@@ -10,4 +11,5 @@
     <rect x="89.5" y="61" width="3" height="13" rx="1.5"/>
   </g>
   <rect x="69.75" y="37.5" width="6.5" height="60" rx="3.25" fill="#FF8C00"/>
+  </g>
 </svg>

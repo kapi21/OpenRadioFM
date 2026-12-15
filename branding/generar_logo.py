@@ -2,6 +2,8 @@ import sys
 from PIL import Image, ImageDraw, ImageFont
 ORANGE=(255,140,0,255); WHITE=(242,242,242,255); TICK=(138,138,138,255); TILE=(20,20,20,255)
 SS=4
+# Tamaño del dial en la baldosa: 1.0 = boceto (63 %); 1.4 = 88 %, el máximo que cabe en la zona segura adaptativa (66 de 72 dp)
+ESCALA=1.4
 
 def dial(d, cx, cy, u, mono=None):
     """Dibuja el dial (O + escala + aguja). u = lado de la baldosa de referencia (135 en el boceto)."""
@@ -30,7 +32,7 @@ def tile_icon(size, round_=False):
     return im.resize((size,size), Image.LANCZOS)
 
 def draw_dial_on(d, cx, cy, u, hole):
-    k=u/135.0; r=38*k; sw=9*k; ri=r-sw/2
+    k=u/135.0*ESCALA; r=38*k; sw=9*k; ri=r-sw/2
     d.ellipse([cx-r-sw/2, cy-r-sw/2, cx+r+sw/2, cy+r+sw/2], fill=WHITE)
     d.ellipse([cx-ri, cy-ri, cx+ri, cy+ri], fill=hole)
     for x,h in [(44,13),(52,9),(60,13),(83,9),(91,13)]:
