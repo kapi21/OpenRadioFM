@@ -1,3 +1,41 @@
+## [6.0] - 2026-12-15
+
+*Primera versión de la línea 6: la radio ya no depende de la app original en NWD y MT8163, APK de 20,5 a 8,4 MB y stream propio por emisora. `versionCode` **74**, `versionName` **6.0**.*
+
+### Novedades
+- **NWD (QS, G5) sin la radio original**: todo va directo al MCU por `com.nwd.kernel` (sintonía, FM/AM, teclas, AutoScan y detección de radio). La radio original puede quedar activa; no hace falta desactivarla.
+- **MT8163 en modo directo por defecto**: suena sin la app OEM (`fmradio` directo + puente de audio FM, modo MCU-first). Solo se activa si el chip se reconoce como MT8163.
+- **Stream por emisora**: botón **STREAM** en «Editar emisora» con buscador radio-browser (nombre, país, ciudad). Se guarda en el equipo y no se sube; **ORIGINAL** vuelve al stream por defecto.
+- **Logo nuevo «Dial»** (O + aguja de sintonía).
+
+### Mejoras
+- **APK de 20,5 a 8,4 MB** (frente a la 5.8): fuera Compose, media3 sobrante, imágenes y un logo sin usar.
+- **NWD, apagado**: al quitar la app de recientes o pulsar apagar, la radio se calla, cierra sesión, foco y notificación y para el servicio. Reabrir la enciende sola.
+- **NWD, volante**: teclas con la app en segundo plano usando nuestras memorias; la etiqueta de banda se mantiene en FM1 al sintonizar memorias.
+- **NWD, AutoScan**: guarda por piloto estéreo y sigue en FM2 sin volver a 87,5. Límite: una emisora en mono y sin RDS se salta.
+- **NWD recupera la fuente de radio** si se la quitan con la app en pantalla; TA desactivado en NWD.
+- **Junsun V7 / MT8768**: sigue por `com.hcn.autoradio` (contrato V31), como en la 5.8, sin puente ni permiso de micrófono. El modo ingeniería sale apagado y bloqueado en esos equipos.
+- **radio-browser**: servidores caídos sustituidos (`de1` + espejos) y User-Agent propio; arregla también la búsqueda de logos.
+- Se quita el aviso de «cierra la app» al volver de streaming a FM en MT8163.
+
+### Correcciones
+- Arreglada una fuga de memoria en `RadioRepository`, el selector de motor y la carga de imágenes pesadas.
+- Receptores con flag de exportación y receptor de depuración protegido.
+- K706: foco de audio soltado antes de marcarlo liberado; listener MCU sin acumular; banda por índice.
+- Cuadro «Buscar stream» con campos y botón alineados.
+
+### Probado en equipo
+- **NWD (QS, G5)**, con la radio original presente: arranque en frío, AutoScan, memorias, volante, llamada, marcha atrás, streaming↔FM y cierre.
+- **MT8163**: FM y streaming, modo directo.
+
+### Sin probar en equipo
+- K706, SPD, Jancar y FYT (cambios según el firmware OEM descompilado) y MTK8259_8667.
+- NWD **sin** la radio original (arranque en frío completo) y sonido en AM sin ella.
+- Junsun V7 / MT8768 (mismo camino que en la 5.8).
+
+### Agradecimientos
+- **Csaba**, **Luis [@luisfandi](https://github.com/luisfandi)** y **Al @a87lv**, por las pruebas y el feedback de la 5.8 sobre la que se construye esta versión.
+
 ## [5.8] - 2026-11-19
 
 *Release pública consolidada desde `v5.6-fusion`: incluye V7/MT8768 (antes tag local `v5.7`) y estabilización multiplataforma. `versionCode` **55**, `versionName` **5.8**.*

@@ -1,13 +1,13 @@
 # OpenRadioFM 📻
 
-[![Version](https://img.shields.io/badge/version-v5.8-green.svg)]()
+[![Version](https://img.shields.io/badge/version-v6.0-green.svg)]()
 [![Branch](https://img.shields.io/badge/branch-main-informational.svg)]()
 
 [![License](https://img.shields.io/badge/license-Apache_2.0-green.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Android_4.4+-orange.svg)]()
 [![Hardware](https://img.shields.io/badge/hardware-MT8163_|_MT8768_|_K706_|_NWD_(QS,_G5)_|_MTK8259_8667_|_FYT%2FOEM_|_SPD-purple.svg)]()
 
-**Aplicación de radio FM premium para Android Head Units (v5.8)**, con soporte activo para **K706/QuickFish**, **MT8163 / MT8768 (Junsun V1 Pro / V7)**, plataformas **MTK8259_8667**, **NWD (QS, G5)**, **SPD** y **FYT/Teyes (OEM)**.  
+**Aplicación de radio FM premium para Android Head Units (v6.0)**, con soporte activo para **K706/QuickFish**, **MT8163 / MT8768 (Junsun V1 Pro / V7)**, plataformas **MTK8259_8667**, **NWD (QS, G5)**, **SPD** y **FYT/Teyes (OEM)**.  
 Interfaz Glassmorphism, RDS completo (PS, RT, PTY, AF, TA, TP), explorador visual local de logos con atajos directos, preservación de archivos y conectividad flexible (Online/Offline FUSION).
 
 <div align="center">
@@ -44,6 +44,8 @@ Interfaz Glassmorphism, RDS completo (PS, RT, PTY, AF, TA, TP), explorador visua
 ---
 
 ## 🎯 Funciones Principales
+
+**6.0** (`versionCode` **74**): **NWD (QS, G5)** y **MT8163** suenan sin depender de la radio original (la original puede quedar activa), **stream por emisora** con buscador radio-browser, logo nuevo «Dial» y APK de 20,5 a 8,4 MB. Sin probar en equipo: K706, SPD, Jancar, FYT, MTK8259_8667 y Junsun V7. Ver [`CHANGELOG.md`](CHANGELOG.md).
 
 **5.8** (`versionCode` **55**): consolida **Junsun V7 / MT8768** (HCN V31), RDS/QUIT **MTK8259_8667**, PowerOff K706 (amp/luces/stream), estabilización MT8163 (PowerOff + mute) y auditoría **NWD (QS, G5)**. APK: `_RELEASES/OpenRadioFM — v5.8.apk`. Handoff: [`HANDOFF.md`](HANDOFF.md).
 
@@ -535,6 +537,13 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 - **Secuencia de Apagado QS6 (Beta)**: Implementación de la secuencia V18.4 con `ACTION_REQUEST_CHANGE_SOURCE` y desvinculación AIDL proactiva.
 - **Limpieza de Recursos**: Mejora en el cierre de hilos de red en `RadioRepository` durante el apagado de la app.
 - **Audio Focus**: Refinamiento en la gestión del foco para asegurar el silencio tras el cierre.
+
+### v6.0.0 (Diciembre 2026) — `versionCode` 74
+- **NWD (QS, G5)**: directo al MCU por `com.nwd.kernel`, sin depender de la radio original; AutoScan, volante en segundo plano y cierre limpio al apagar.
+- **MT8163**: modo directo por defecto (`fmradio` + puente de audio FM), sin la app OEM.
+- **Stream por emisora** con buscador radio-browser; logo nuevo «Dial».
+- **APK** de 20,5 a 8,4 MB. **Junsun V7**: sigue por `com.hcn.autoradio` como en la 5.8.
+- **Sin probar en equipo**: K706, SPD, Jancar, FYT, MTK8259_8667 y Junsun V7.
 
 ### v5.8.0 (Noviembre 2026)
 - **Junsun V7 / MT8768**: proxy HCN V31 (`HcnApiFactory` / `HcnV31Api`); regresión MT8163 intacta.
