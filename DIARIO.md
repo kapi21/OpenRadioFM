@@ -2,7 +2,14 @@
 
 Qué se hizo cada día, lo más reciente arriba. Estado actual y pendientes: `HANDOFF.md`.
 
-## 2026-12-15
+## 2026-12-15 (tarde — publicación de la 6.0)
+- alpha17 probada en el coche (NWD, launcher en blanco solucionado, MT8163 reprobado): commit `9c6e6141`, versión 6.0 (versionCode 74) `160e418e`.
+- CHANGELOG, README y web de la 6.0 en 8 idiomas; Antigravity revisó las traducciones. Web con icono y estética Dial, favicon y dispositivos compatibles (`b4b987e6`).
+- Release **6.0** publicada en GitHub con APK de 8,4 MB (misma firma que la 5.8). Decidido pasar a **GPL-3.0** desde la 6.0 y se recreó la release (`75230fdd`).
+- Quitados los agradecimientos de la 5.8 de release, README, CHANGELOG y web (`ab461340`); en la app quedan para la próxima actualización.
+- Descartado cerrar la app y seguir la sospecha sobre NavRadio. Mensaje de Telegram para el grupo de Radios Android redactado.
+
+## 2026-12-15 (mañana)
 - NWD sin depender de la radio original: AutoScan, detección, FM/AM y teclas por el MCU (`a61e096f`).
 - AutoScan en NWD: guarda por piloto estéreo y sigue en FM2 sin repetir (`422fbef2`). Probado: 21 emisoras, para en 108,0.
 - Cuadro «Buscar stream» alineado (`9362a39d`); icono con el dial más grande y alpha15 (`8f1b4ffc`).

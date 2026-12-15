@@ -1,6 +1,6 @@
 # HANDOFF — OpenRadioFM (único handoff activo)
 
-_Última sesión: 2026-12-15 — alpha17 probada por Jaime en el coche: OK, commiteada en `v6`_
+_Última sesión: 2026-12-15 — **6.0 publicada** (GPL-3.0), web con estética Dial y textos al día_
 
 ## NWD: al cerrar la app se calla la radio — 2026-12-15 (alpha17 probada OK por Jaime, commiteada)
 - **APK:** `_RELEASES/OpenRadioFM - v6.0-alpha17-TEST.apk` y en `H:\` (MD5 `503460d1…`, versionCode 73). Incluye también lo del V7.
@@ -73,21 +73,29 @@ _Última sesión: 2026-12-15 — alpha17 probada por Jaime en el coche: OK, comm
   frecuencia o con `bandCycle`. El MCU sigue creyendo FM2 (no afecta).
 - jadx 1.5.0 se cuelga con ese APK OEM; `apktool d -r` (en `_ASSETS/descompilados/herramientas/`) va bien.
 
-## Pendiente para la release 6.0
-**Obligatorio**
-1. ~~NWD con la radio original (arranque en frío, AutoScan, memorias, volante, llamada, marcha atrás, streaming↔FM)~~ — probado OK por Jaime (15-dic, alpha17).
-2. ~~Launcher oficial en blanco~~ — solucionado (15-dic).
-3. ~~Reprobar MT8163~~ — reprobado OK (15-dic, alpha17).
-4. CHANGELOG (no hay entrada 6.0), README y web (siguen en 5.8); avisar de lo que no se ha probado en equipo:
-   K706, SPD, Jancar, FYT y MTK8259_8667.
-5. Versión `6.0` + versionCode 74, APK final con la misma firma que la 5.8, probar actualización 5.8 → 6.0, fusionar `v6`
-   en `main`, tag y GitHub Release.
+## Estado actual — 6.0 publicada (2026-12-15)
+- **Release:** https://github.com/kapi21/OpenRadioFM/releases/tag/v6.0 (Latest). APK `_RELEASES/OpenRadioFM — v6.0.apk`: versionCode 74, 8,4 MB,
+  firma = clave debug de Android, la misma que la 5.8 (SHA-256 `6d023766…`). Tag `v6.0` → `75230fdd`: la release se borró y recreó al
+  cambiar la licencia. `main` y `v6` con push, en el mismo commit.
+- **Licencia: GPL-3.0 desde la 6.0** (LICENSE, README, CHANGELOG, pies de la web). La 5.8 y anteriores siguen en Apache 2.0.
+  **Falta el OK por escrito del colaborador del V7** (HcnApiFactory / HcnV31Api parten de un parche suyo).
+- **Web** (https://kapi21.github.io/OpenRadioFM/): v6.0 en los 8 idiomas, icono Dial, estética Dial (CSS al final de `docs/css/style.css`),
+  favicon, tarjetas «Stream por emisora» y «Sin la radio original», sección «Dispositivos compatibles» (probados en 6.0: NWD y MT8163;
+  V7 como la 5.8; K706, SPD, Jancar, FYT y MTK8259_8667 sin probar). Imágenes V5 en español arregladas. Traducciones revisadas con Antigravity.
+- **Agradecimientos de la 5.8: quitados** de la release, README, CHANGELOG y web (decisión de Jaime). **Siguen en la app** (diálogo «Acerca de»,
+  `dialog_about.xml`, cadenas `about_contrib_*` en todos los idiomas) y en comentarios del código: quitar en la próxima actualización.
+  Las citas antiguas del README (p. ej. «Csaba Edition») se dejan a propósito.
+- Descartado: cerrar la app (se eligió GPL-3.0); la sospecha de que NavRadio copia avances (sin pruebas; Jaime lo dejó).
+- Ollama (`qwen3.5:9b`) falla con datos (borrador del CHANGELOG lleno de errores): solo para estilo. Antigravity (`agy -p`) revisó bien textos.
 
-**Decidido 15-dic (Jaime):** quitar los agradecimientos de la 5.8 (Csaba, Luis, Al). Ya fuera del texto de la release 6.0. **Pendiente para la próxima actualización:** diálogo «Acerca de» (`dialog_about.xml`, cadenas `about_contrib_*` en todos los idiomas). Siguen en README, CHANGELOG y web (sin decidir). Licencia: GPL-3.0 desde la 6.0 (commit `75230fdd`); falta confirmar con Csaba lo suyo del V7.
-
-**Recomendable:** mandar antes la build a Luis (K706) y Csaba (MTK8259_8667).
+## Pendiente tras la 6.0
+1. Probar la actualización 5.8 → 6.0 en un equipo (debería instalarse encima por la firma; sin comprobar).
+2. Confirmar GPL-3.0 con el colaborador del V7.
+3. Próxima actualización (6.0.1): quitar agradecimientos de la app; cadenas nuevas (STREAM, buscador) solo están en es/en.
+4. Publicar el mensaje en el grupo de Telegram de Radios Android (borrador hecho en la sesión).
+5. Recomendable: pasar la build a los testers de K706 y MTK8259_8667 (siguen sin probar K706, SPD, Jancar, FYT, MTK8259_8667 y V7).
 **Puede esperar:** emisoras en mono en el AutoScan; botones recortados en «Editar nombre de emisora»; nombres RDS a medias
-(«TENAAL» en 105,9 y 107,1); traducir las cadenas nuevas (solo es/en); R8.
+(«TENAAL» en 105,9 y 107,1); R8; emojis de las tarjetas nuevas de la web (se ven apagados); cifra «12 idiomas» de la web frente a 13.
 
 ## Limpieza del repo en GitHub — 2026-12-14 (noche)
 - **`main` (`976da978`, con push):** fuera 298 de 300 fuentes de `docs/editor/ttf` (el editor solo usa
