@@ -36,19 +36,12 @@
 ### Licencia
 - A partir de la 6.0 el proyecto pasa a **GPL-3.0** (hasta la 5.8 fue Apache 2.0, que sigue valiendo para esas versiones).
 
-### Agradecimientos
-- **Csaba**, **Luis [@luisfandi](https://github.com/luisfandi)** y **Al @a87lv**, por las pruebas y el feedback de la 5.8 sobre la que se construye esta versión.
-
 ## [5.8] - 2026-11-19
 
 *Release pública consolidada desde `v5.6-fusion`: incluye V7/MT8768 (antes tag local `v5.7`) y estabilización multiplataforma. `versionCode` **55**, `versionName` **5.8**.*
 
-### Agradecimientos
-- **Csaba** — Junsun V7 / MT8768 (HCN V31) y MTK8259_8667 (RDS factory + PowerOff/QUIT).
-- **Luis [@luisfandi](https://github.com/luisfandi)** — pruebas y feedback K706 (PowerOff, amp, luces, stream).
-- **Al @a87lv** — pruebas y feedback en hardware.
 
-### Junsun V7 / MT8768 (HCN V31) — gracias Csaba
+### Junsun V7 / MT8768 (HCN V31)
 - **`HcnApiFactory`**: detección dinámica del contrato AIDL HCN v25 (MT8163) vs v31 (MT8768 / Junsun V7), con override por SharedPreferences (`pref_hcn_contract`: 0=auto, 25, 31).
 - **`HcnV31Api`**: proxy Binder que adapta transacciones e IDs del contrato de 31 comandos.
 - **MT8163 path**: `MT8163Engine` / `MT8163TunerAdapter` / `RadioServiceController` pasan por `HcnApiFactory.wrap()`; regresión verificada en hardware MT8163.
@@ -75,7 +68,7 @@
 
 ## [5.7] - 2026-11-07 (tag local; no publicado en GitHub)
 
-### Junsun V7 / MT8768 (HCN V31) — gracias Csaba
+### Junsun V7 / MT8768 (HCN V31)
 - Base de soporte V7/MT8768 publicada ahora dentro de **5.8**. Ver sección anterior.
 
 ## [5.5 OFFLINE VERSION] - 2026-09-20
