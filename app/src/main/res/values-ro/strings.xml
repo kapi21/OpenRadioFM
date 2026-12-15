@@ -1,7 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
     <string name="app_name">OpenRadioFM</string>
-    <string name="mt8163_stream_stopped_restart_hint">Ai închis streaming-ul. Dacă FM nu răspunde corect, închide complet OpenRadioFM și deschide-l din nou.</string>
     <string name="premium_customization">Meniu opțiuni</string>
     <string name="settings_section_appearance">Aspect</string>
     <string name="settings_section_audio_screen">Audio și ecran</string>

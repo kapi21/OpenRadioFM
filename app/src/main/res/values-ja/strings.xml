@@ -1,7 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
     <string name="app_name">OpenRadioFM</string>
-    <string name="mt8163_stream_stopped_restart_hint">ストリーミングを停止しました。FMが正常に動作しない場合は、OpenRadioFMを完全に終了してから再度開いてください。</string>
     <string name="premium_customization">オプションメニュー</string>
     <string name="settings_section_appearance">外観</string>
     <string name="settings_section_audio_screen">音声と画面</string>

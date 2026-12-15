@@ -17,8 +17,6 @@
     <string name="a11y_hihack_not_working_open_accessibility">Abrir accesibilidad</string>
     <string name="a11y_hihack_not_working_later">Ahora no</string>
 
-    <!-- MT8163/HCN: aviso tras cerrar streaming online (handoff FM puede quedar inconsistente en algunos firmwares) -->
-    <string name="mt8163_stream_stopped_restart_hint">Has cerrado el streaming. Si la FM no responde bien, cierra por completo OpenRadioFM y vuelve a abrirla.</string>
     
     <!-- Premium Menu Strings -->
     <string name="premium_customization">Menú de Opciones</string>
@@ -464,4 +462,14 @@ Puedes usar los atajos superiores para navegar a RadioLogos o Descargas.</string
     <string name="connectivity_notice_online_desc">Descarga automática de logotipos actualizados y radio por internet (streaming en vivo).</string>
     <string name="connectivity_notice_footer">Puedes cambiar este modo en cualquier momento desde Ajustes Avanzados.</string>
     <string name="connectivity_notice_confirm">Entendido y Continuar</string>
+    <string name="stream_search_title">Buscar stream</string>
+    <string name="stream_search_hint_name">Nombre de la emisora</string>
+    <string name="stream_search_hint_country">País</string>
+    <string name="stream_search_hint_city">Ciudad (opcional)</string>
+    <string name="stream_search_btn">Buscar</string>
+    <string name="stream_search_searching">Buscando…</string>
+    <string name="stream_search_no_results">Sin resultados. Prueba con otro nombre.</string>
+    <string name="stream_search_current">Stream actual: %1$s</string>
+    <string name="stream_search_current_none">Sin stream propio (se usa el de la base de datos si existe)</string>
+    <string name="toast_stream_saved">Stream guardado: %1$s</string>
 </resources>

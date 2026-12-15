@@ -1,6 +1,5 @@
 <resources>
     <string name="app_name">OpenRadioFM</string>
-    <string name="mt8163_stream_stopped_restart_hint">Streaming encerrado. Se a FM não responder bem, feche completamente o OpenRadioFM e abra novamente.</string>
     
     <!-- Premium Menu Strings -->
     <string name="premium_customization">Menu de Opções</string>

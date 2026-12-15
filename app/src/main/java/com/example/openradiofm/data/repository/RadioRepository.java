@@ -15,14 +15,20 @@ import com.example.openradiofm.data.source.CloudContributionGuard;
 import com.example.openradiofm.data.source.RootRDSSource;
 import com.example.openradiofm.data.source.SupabaseLogoSource;
 import com.example.openradiofm.data.source.WebRadioSource;
+import com.example.openradiofm.data.source.network.RadioBrowserClient;
+import com.example.openradiofm.data.source.network.model.StationSearchResponse;
 import com.example.openradiofm.data.source.network.model.SupabaseLogoResponse;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.text.Normalizer;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
@@ -39,6 +45,7 @@ import retrofit2.Response;
  */
 public class RadioRepository {
     private static final String TAG = "RadioRepository";
+    private static final String USER_STREAM_PREFIX = "USER_STREAM_";
     private static final long MIN_ACTIVITY_INDICATOR_MS = 350L;
     private static final long CLOUD_PS_STABLE_MS = 4000L;
     private static final long CLOUD_PS_ONLY_UPSERT_COOLDOWN_MS = 6L * 60L * 60L * 1000L; // 6h
@@ -245,7 +252,10 @@ public class RadioRepository {
         }
         String ptyStored = mPrefs.getString("PTY_" + freqKHz, null);
         String piCode = mPrefs.getString("PI_" + freqKHz, null);
-        String streamUrlStored = mPrefs.getString("STREAM_" + freqKHz, null);
+        String streamUrlStored = getUserStreamUrl(freqKHz);
+        if (streamUrlStored == null) {
+            streamUrlStored = mPrefs.getString("STREAM_" + freqKHz, null);
+        }
 
         String rootName = null;
         if (useRoot && rootSource != null) {
@@ -406,7 +416,7 @@ public class RadioRepository {
                             logoUrlToDownload = supabaseData.getLogoUrl();
                             String streamUrlToSave = supabaseData.getStreamUrl() != null ? supabaseData.getStreamUrl() : "";
                             mPrefs.edit().putString("STREAM_" + freqKHz, streamUrlToSave).apply();
-                            if (!streamUrlToSave.isEmpty()) {
+                            if (!streamUrlToSave.isEmpty() && getUserStreamUrl(freqKHz) == null) {
                                 station.setStreamUrl(streamUrlToSave);
                             }
                         } else {
@@ -579,8 +589,147 @@ public class RadioRepository {
         }
     }
 
+    /** Stream elegido por el usuario (solo local, nunca se sube). null si no hay. */
+    public String getUserStreamUrl(int freqKHz) {
+        String v = mPrefs.getString(USER_STREAM_PREFIX + freqKHz, null);
+        if (v == null || v.trim().isEmpty()) return null;
+        return v;
+    }
+
+    public void setUserStreamUrl(int freqKHz, String url) {
+        SharedPreferences.Editor ed = mPrefs.edit();
+        if (url == null || url.trim().isEmpty()) {
+            ed.remove(USER_STREAM_PREFIX + freqKHz);
+        } else {
+            ed.putString(USER_STREAM_PREFIX + freqKHz, url.trim());
+        }
+        ed.apply();
+        clearMemoryCacheForFrequency(freqKHz);
+    }
+
+    /** Borra el stream del usuario y vuelve al de Supabase (si lo hay). */
+    public void resetStreamToDefault(final int freqKHz) {
+        mPrefs.edit()
+                .remove(USER_STREAM_PREFIX + freqKHz)
+                .remove("STREAM_" + freqKHz)
+                .apply();
+        clearMemoryCacheForFrequency(freqKHz);
+        if (!isOfflineMode() && freqKHz >= 30000
+                && logoExecutor != null && !logoExecutor.isShutdown()) {
+            try {
+                logoExecutor.submit(() -> {
+                    try {
+                        resolveStreamUrlForFrequency(freqKHz);
+                    } catch (Exception e) {
+                        Log.e(TAG, "Error recargando stream por defecto", e);
+                    }
+                });
+            } catch (Exception e) {
+                Log.w(TAG, "No se pudo lanzar la recarga del stream", e);
+            }
+        }
+    }
+
+    private static String normalizeText(String s) {
+        if (s == null) return "";
+        String n = Normalizer.normalize(s, Normalizer.Form.NFD).replaceAll("\\p{M}", "");
+        return n.toLowerCase(Locale.ROOT).trim();
+    }
+
+    /** Devuelve el codigo ISO de 2 letras, o null si no se reconoce el pais. */
+    private static String resolveCountryCode(String country) {
+        if (country == null) return null;
+        String c = country.trim();
+        if (c.isEmpty()) return null;
+        if (c.length() == 2) return c.toUpperCase(Locale.ROOT);
+        String target = normalizeText(c);
+        for (String cc : Locale.getISOCountries()) {
+            Locale l = new Locale("", cc);
+            if (normalizeText(l.getDisplayCountry(Locale.getDefault())).equals(target)
+                    || normalizeText(l.getDisplayCountry(Locale.ENGLISH)).equals(target)) {
+                return cc;
+            }
+        }
+        return null;
+    }
+
+    /** Busca streams en radio-browser.info. Sincrono: llamar fuera del hilo UI. */
+    public List<StationSearchResponse> searchStreamCandidates(String name, String country, String city) {
+        List<StationSearchResponse> result = new ArrayList<>();
+        String n = name != null ? name.trim() : "";
+        String co = country != null ? country.trim() : "";
+        String ci = city != null ? city.trim() : "";
+        if (n.isEmpty() && !ci.isEmpty()) {
+            n = ci;
+        }
+        if (n.isEmpty() && co.isEmpty()) return result;
+
+        Map<String, String> params = new HashMap<>();
+        params.put("hidebroken", "true");
+        params.put("order", "clickcount");
+        params.put("reverse", "true");
+        params.put("limit", "100");
+        if (!n.isEmpty()) params.put("name", n);
+        if (!co.isEmpty()) {
+            String cc = resolveCountryCode(co);
+            if (cc != null) {
+                params.put("countrycode", cc);
+            } else {
+                params.put("country", co);
+            }
+        }
+
+        List<StationSearchResponse> raw = null;
+        for (String mirror : RadioBrowserClient.MIRRORS) {
+            try {
+                Response<List<StationSearchResponse>> res =
+                        RadioBrowserClient.getApi(mirror).searchStreams(params).execute();
+                if (res.isSuccessful() && res.body() != null) {
+                    raw = res.body();
+                    break;
+                }
+                Log.w(TAG, "radio-browser " + mirror + " respondio " + res.code());
+            } catch (Exception e) {
+                Log.w(TAG, "radio-browser " + mirror + " fallo: " + e);
+            }
+        }
+        if (raw == null) return result;
+
+        Set<String> seen = new HashSet<>();
+        for (StationSearchResponse s : raw) {
+            if (s == null) continue;
+            String u = s.getBestStreamUrl();
+            if (u == null || u.trim().isEmpty()) continue;
+            if (seen.add(u.trim())) {
+                result.add(s);
+            }
+        }
+
+        if (!ci.isEmpty() && !name.trim().isEmpty()) {
+            final String cityNorm = normalizeText(ci);
+            List<StationSearchResponse> first = new ArrayList<>();
+            List<StationSearchResponse> rest = new ArrayList<>();
+            for (StationSearchResponse s : result) {
+                String hay = normalizeText(s.getName()) + "|" + normalizeText(s.getState())
+                        + "|" + normalizeText(s.getTags());
+                if (hay.contains(cityNorm)) first.add(s); else rest.add(s);
+            }
+            first.addAll(rest);
+            result = first;
+        }
+
+        if (result.size() > 50) {
+            result = new ArrayList<>(result.subList(0, 50));
+        }
+        return result;
+    }
+
     public String resolveStreamUrlForFrequency(int freqKHz) {
         if (freqKHz < 30000) return null;
+        String userStream = getUserStreamUrl(freqKHz);
+        if (userStream != null) {
+            return userStream;
+        }
         String streamUrlStored = mPrefs.getString("STREAM_" + freqKHz, null);
         if (streamUrlStored != null && !streamUrlStored.trim().isEmpty()) {
             return streamUrlStored;
@@ -676,7 +825,7 @@ public class RadioRepository {
         logoExecutor.submit(() -> {
             try {
                 String url = querySupabaseForStreamUrl(freqKHz, stationNameForLambda, piCode);
-                if (url != null && !url.isEmpty()) {
+                if (url != null && !url.isEmpty() && getUserStreamUrl(freqKHz) == null) {
                     station.setStreamUrl(url);
                 }
             } catch (Exception e) {

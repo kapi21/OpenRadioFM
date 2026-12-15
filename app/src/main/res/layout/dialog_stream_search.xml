@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Campos y botón de buscar arriba: con el teclado abierto (ventana arriba) siguen a la vista. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="680dp"
+    android:layout_height="wrap_content"
+    android:background="#E6121212"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <LinearLayout
+        android:id="@+id/stream_search_dialog_root"
+        style="@style/DialogContainerStyle"
+        android:clickable="false"
+        android:focusable="false">
+
+        <LinearLayout
+            style="@style/DialogTitleLayout"
+            android:layout_marginBottom="4dp">
+
+            <ImageView
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:layout_marginEnd="12dp"
+                android:contentDescription="@null"
+                android:src="@android:drawable/ic_menu_search"
+                app:tint="#00E676" />
+
+            <TextView
+                android:id="@+id/tvStreamSearchTitle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:fontFamily="sans-serif-medium"
+                android:text="@string/stream_search_title"
+                android:textColor="#00E676"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                style="@style/DialogBoxStyle"
+                android:layout_width="0dp"
+                android:layout_weight="1.4"
+                android:layout_marginEnd="6dp"
+                android:clickable="false"
+                android:focusable="false">
+
+                <EditText
+                    android:id="@+id/etStreamName"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@android:color/transparent"
+                    android:hint="@string/stream_search_hint_name"
+                    android:imeOptions="actionSearch|flagNoExtractUi|flagNoFullscreen"
+                    android:inputType="textCapWords"
+                    android:maxLines="1"
+                    android:padding="8dp"
+                    android:textColor="@android:color/white"
+                    android:textColorHint="#88FFFFFF"
+                    android:textSize="16sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                style="@style/DialogBoxStyle"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_marginEnd="6dp"
+                android:clickable="false"
+                android:focusable="false">
+
+                <EditText
+                    android:id="@+id/etStreamCountry"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@android:color/transparent"
+                    android:hint="@string/stream_search_hint_country"
+                    android:imeOptions="actionSearch|flagNoExtractUi|flagNoFullscreen"
+                    android:inputType="textCapWords"
+                    android:maxLines="1"
+                    android:padding="8dp"
+                    android:textColor="@android:color/white"
+                    android:textColorHint="#88FFFFFF"
+                    android:textSize="16sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                style="@style/DialogBoxStyle"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_marginEnd="6dp"
+                android:clickable="false"
+                android:focusable="false">
+
+                <EditText
+                    android:id="@+id/etStreamCity"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@android:color/transparent"
+                    android:hint="@string/stream_search_hint_city"
+                    android:imeOptions="actionSearch|flagNoExtractUi|flagNoFullscreen"
+                    android:inputType="textCapWords"
+                    android:maxLines="1"
+                    android:padding="8dp"
+                    android:textColor="@android:color/white"
+                    android:textColorHint="#88FFFFFF"
+                    android:textSize="16sp" />
+            </LinearLayout>
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnStreamSearch"
+                android:layout_width="110dp"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_glass_card_blue"
+                android:gravity="center"
+                android:maxLines="1"
+                android:minHeight="48dp"
+                android:padding="2dp"
+                android:text="@string/stream_search_btn"
+                android:textAllCaps="true"
+                android:textColor="@color/white"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvStreamCurrent"
+            style="@style/DialogSubheaderText"
+            android:layout_marginTop="4dp" />
+
+        <TextView
+            android:id="@+id/tvStreamStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center"
+            android:textColor="#CCFFFFFF"
+            android:textSize="14sp"
+            android:visibility="gone" />
+
+        <ListView
+            android:id="@+id/lvStreamResults"
+            android:layout_width="match_parent"
+            android:layout_height="240dp"
+            android:layout_marginTop="4dp"
+            android:divider="#33FFFFFF"
+            android:dividerHeight="1dp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal">
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnStreamCancel"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_glass_card_red"
+                android:gravity="center"
+                android:maxLines="1"
+                android:minHeight="48dp"
+                android:padding="2dp"
+                android:text="@string/cancel"
+                android:textAllCaps="true"
+                android:textColor="@color/white"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

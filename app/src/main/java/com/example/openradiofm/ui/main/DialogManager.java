@@ -138,11 +138,22 @@ public class DialogManager {
             });
         }
 
+        View btnPickStream = dialog.findViewById(R.id.btnPickStationStream);
+        if (btnPickStream != null) {
+            btnPickStream.setOnClickListener(v -> {
+                String currentName = (input != null) ? input.getText().toString().trim() : "";
+                dialog.dismiss();
+                showStreamSearchDialog(currentFreq, currentName);
+            });
+        }
+
         View btnRestore = dialog.findViewById(R.id.btnRestoreOriginalStationName);
         if (btnRestore != null) {
             btnRestore.setOnClickListener(v -> {
                 // V16.4: Limpiar nombre custom
                 mActivity.mRepository.setCustomName(currentFreq, null);
+                // Borrar el stream del usuario y volver al de Supabase (si lo hay)
+                mActivity.mRepository.resetStreamToDefault(currentFreq);
                 mActivity.showToast(mActivity.getString(R.string.toast_station_name_restored));
 
                 // V16.4: Limpiar override en RDSManager
@@ -183,6 +194,181 @@ public class DialogManager {
             if (input != null) input.requestFocus();
         } catch (Exception ignored) {
         }
+    }
+
+    /** Buscador de streams (radio-browser.info). El elegido se guarda solo en local. */
+    public void showStreamSearchDialog(final int freqKHz, final String stationName) {
+        final Dialog dialog = new Dialog(mActivity);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        dialog.setContentView(R.layout.dialog_stream_search);
+
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            window.setDimAmount(0.7f);
+            // Pantallas de coche bajas: el teclado tapaba los campos. Ventana pegada arriba (los
+            // campos van en la primera fila) y sin mover nada: el teclado solo cubre la lista.
+            window.setGravity(android.view.Gravity.TOP | android.view.Gravity.CENTER_HORIZONTAL);
+            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING);
+        }
+
+        View rootCard = dialog.findViewById(R.id.stream_search_dialog_root);
+        if (rootCard != null) {
+            try {
+                rootCard.setBackgroundResource(mActivity.getSkinDrawableId());
+            } catch (Exception ignored) {
+            }
+        }
+
+        TextView tvCurrent = dialog.findViewById(R.id.tvStreamCurrent);
+        if (tvCurrent != null) {
+            String cur = mActivity.mRepository.getUserStreamUrl(freqKHz);
+            tvCurrent.setText(cur != null
+                    ? mActivity.getString(R.string.stream_search_current, cur)
+                    : mActivity.getString(R.string.stream_search_current_none));
+        }
+
+        final EditText etName = dialog.findViewById(R.id.etStreamName);
+        final EditText etCountry = dialog.findViewById(R.id.etStreamCountry);
+        final EditText etCity = dialog.findViewById(R.id.etStreamCity);
+        final TextView tvStatus = dialog.findViewById(R.id.tvStreamStatus);
+        final ListView lvResults = dialog.findViewById(R.id.lvStreamResults);
+        final View btnSearch = dialog.findViewById(R.id.btnStreamSearch);
+        View btnCancel = dialog.findViewById(R.id.btnStreamCancel);
+
+        if (etName != null && stationName != null) {
+            etName.setText(stationName);
+        }
+        if (etCountry != null) {
+            try {
+                String cc = com.example.openradiofm.utils.CountryPrefs.getCountry(mActivity);
+                etCountry.setText(new java.util.Locale("", cc).getDisplayCountry());
+            } catch (Exception ignored) {
+            }
+        }
+
+        final Runnable doSearch = () -> {
+            final String qName = etName != null ? etName.getText().toString().trim() : "";
+            final String qCountry = etCountry != null ? etCountry.getText().toString().trim() : "";
+            final String qCity = etCity != null ? etCity.getText().toString().trim() : "";
+            try {
+                android.view.inputmethod.InputMethodManager imm = (android.view.inputmethod.InputMethodManager)
+                        mActivity.getSystemService(Context.INPUT_METHOD_SERVICE);
+                if (imm != null) {
+                    imm.hideSoftInputFromWindow(dialog.getWindow().getDecorView().getWindowToken(), 0);
+                }
+            } catch (Exception ignored) {
+            }
+            if (tvStatus != null) {
+                tvStatus.setText(R.string.stream_search_searching);
+                tvStatus.setVisibility(View.VISIBLE);
+            }
+            if (btnSearch != null) btnSearch.setEnabled(false);
+            new Thread(() -> {
+                final java.util.List<com.example.openradiofm.data.source.network.model.StationSearchResponse> list =
+                        mActivity.mRepository.searchStreamCandidates(qName, qCountry, qCity);
+                mActivity.runOnUiThread(() -> {
+                    if (!dialog.isShowing()) return;
+                    if (btnSearch != null) btnSearch.setEnabled(true);
+                    if (list == null || list.isEmpty()) {
+                        if (lvResults != null) lvResults.setAdapter(null);
+                        if (tvStatus != null) {
+                            tvStatus.setText(R.string.stream_search_no_results);
+                            tvStatus.setVisibility(View.VISIBLE);
+                        }
+                        return;
+                    }
+                    if (tvStatus != null) tvStatus.setVisibility(View.GONE);
+                    if (lvResults != null) {
+                        lvResults.setAdapter(new ArrayAdapter<com.example.openradiofm.data.source.network.model.StationSearchResponse>(
+                                mActivity, R.layout.item_stream_result, list) {
+                            @Override
+                            public View getView(int position, View convertView, ViewGroup parent) {
+                                View row = convertView != null ? convertView
+                                        : LayoutInflater.from(getContext()).inflate(R.layout.item_stream_result, parent, false);
+                                com.example.openradiofm.data.source.network.model.StationSearchResponse item = getItem(position);
+                                TextView tvName = row.findViewById(R.id.tvStreamResultName);
+                                TextView tvInfo = row.findViewById(R.id.tvStreamResultInfo);
+                                if (item != null) {
+                                    if (tvName != null) {
+                                        tvName.setText(item.getName() != null ? item.getName().trim() : "");
+                                    }
+                                    if (tvInfo != null) {
+                                        java.util.List<String> parts = new java.util.ArrayList<>();
+                                        if (item.getState() != null && !item.getState().trim().isEmpty()) {
+                                            parts.add(item.getState().trim());
+                                        }
+                                        String country = item.getCountry() != null ? item.getCountry().trim() : "";
+                                        String code = item.getCountryCode() != null ? item.getCountryCode().trim() : "";
+                                        if (!country.isEmpty()) {
+                                            parts.add(code.isEmpty() ? country : country + " (" + code + ")");
+                                        } else if (!code.isEmpty()) {
+                                            parts.add(code);
+                                        }
+                                        String codec = item.getCodec() != null ? item.getCodec().trim() : "";
+                                        String audio = codec;
+                                        if (item.getBitrate() > 0) {
+                                            audio = (audio.isEmpty() ? "" : audio + " ") + item.getBitrate() + " kbps";
+                                        }
+                                        if (!audio.isEmpty()) parts.add(audio);
+                                        tvInfo.setText(android.text.TextUtils.join(" · ", parts));
+                                    }
+                                }
+                                try {
+                                    mActivity.applyRecursiveFont(row, mActivity.getSystemTypeface());
+                                } catch (Exception ignored) {
+                                }
+                                return row;
+                            }
+                        });
+                    }
+                });
+            }).start();
+        };
+
+        if (btnSearch != null) {
+            btnSearch.setOnClickListener(v -> doSearch.run());
+        }
+        android.widget.TextView.OnEditorActionListener searchAction = (tv, actionId, event) -> {
+            if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH) {
+                doSearch.run();
+                return true;
+            }
+            return false;
+        };
+        if (etName != null) etName.setOnEditorActionListener(searchAction);
+        if (etCountry != null) etCountry.setOnEditorActionListener(searchAction);
+        if (etCity != null) etCity.setOnEditorActionListener(searchAction);
+
+        if (lvResults != null) {
+            lvResults.setOnItemClickListener((parent, view, position, id) -> {
+                Object o = parent.getItemAtPosition(position);
+                if (!(o instanceof com.example.openradiofm.data.source.network.model.StationSearchResponse)) return;
+                com.example.openradiofm.data.source.network.model.StationSearchResponse item =
+                        (com.example.openradiofm.data.source.network.model.StationSearchResponse) o;
+                String url = item.getBestStreamUrl();
+                if (url == null || url.trim().isEmpty()) return;
+                mActivity.mRepository.setUserStreamUrl(freqKHz, url);
+                String nm = item.getName() != null ? item.getName().trim() : "";
+                mActivity.showToast(mActivity.getString(R.string.toast_stream_saved, nm));
+                if (mActivity.mOnlineStreamManager != null
+                        && (mActivity.mOnlineStreamManager.isPlaying() || mActivity.mOnlineStreamManager.isLoading())) {
+                    mActivity.mOnlineStreamManager.startStream(url.trim());
+                }
+                dialog.dismiss();
+            });
+        }
+
+        if (btnCancel != null) {
+            btnCancel.setOnClickListener(v -> dialog.dismiss());
+        }
+
+        try {
+            mActivity.applyRecursiveFont(dialog.getWindow().getDecorView(), mActivity.getSystemTypeface());
+        } catch (Exception ignored) {
+        }
+
+        dialog.show();
     }
 
     private final LruCache<String, Bitmap> mThumbCache = new LruCache<>(80);

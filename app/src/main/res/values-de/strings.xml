@@ -15,7 +15,6 @@
     <string name="a11y_hihack_not_working_message">HiHack ist aktiviert, aber das System scheint den Dienst gestoppt zu haben. In den Bedienungshilfen kann „Funktioniert nicht“ angezeigt werden. Öffne Einstellungen → Bedienungshilfen und schalte es AUS/AN, um es neu zu starten.</string>
     <string name="a11y_hihack_not_working_open_accessibility">Bedienungshilfen öffnen</string>
     <string name="a11y_hihack_not_working_later">Später</string>
-    <string name="mt8163_stream_stopped_restart_hint">Streaming beendet. Wenn UKW nicht richtig reagiert, OpenRadioFM vollständig schließen und erneut öffnen.</string>
     
     <!-- Premium Menu Strings -->
     <string name="premium_customization">Optionsmenü</string>

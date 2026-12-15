@@ -16,7 +16,6 @@
     <string name="a11y_hihack_not_working_message">HiHack est activé, mais le système semble avoir arrêté le service. Dans Accessibilité, il peut apparaître comme « Ne fonctionne pas ». Va dans Réglages → Accessibilité et bascule-le OFF/ON pour le redémarrer.</string>
     <string name="a11y_hihack_not_working_open_accessibility">Ouvrir l’accessibilité</string>
     <string name="a11y_hihack_not_working_later">Plus tard</string>
-    <string name="mt8163_stream_stopped_restart_hint">Streaming arrêté. Si la FM ne se comporte pas correctement, fermez complètement OpenRadioFM et rouvrez-la.</string>
     <string name="premium_customization">Menu des options</string>
     <string name="settings_section_appearance">Apparence</string>
     <string name="settings_section_audio_screen">Audio et écran</string>

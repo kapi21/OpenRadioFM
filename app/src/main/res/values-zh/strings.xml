@@ -1,7 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
     <string name="app_name">OpenRadioFM</string>
-    <string name="mt8163_stream_stopped_restart_hint">已停止在线收听。如 FM 异常，请完全关闭 OpenRadioFM 后重新打开。</string>
     <string name="premium_customization">选项菜单</string>
     <string name="settings_section_appearance">外观</string>
     <string name="settings_section_audio_screen">音频与屏幕</string>

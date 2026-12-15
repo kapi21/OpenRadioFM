@@ -1,7 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
     <string name="app_name">OpenRadioFM</string>
-    <string name="mt8163_stream_stopped_restart_hint">Стрим остановлен. Если FM ведёт себя неправильно, полностью закройте OpenRadioFM и откройте снова.</string>
     <string name="premium_customization">Меню настроек</string>
     <string name="settings_section_appearance">Внешний вид</string>
     <string name="settings_section_audio_screen">Аудио и экран</string>

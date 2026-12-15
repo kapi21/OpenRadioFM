@@ -15,7 +15,6 @@
     <string name="a11y_hihack_not_working_message">HiHack is enabled, but the system seems to have stopped the service. In Accessibility it may show as “Not working”. Go to Settings → Accessibility and toggle it OFF/ON to restart it.</string>
     <string name="a11y_hihack_not_working_open_accessibility">Open accessibility</string>
     <string name="a11y_hihack_not_working_later">Not now</string>
-    <string name="mt8163_stream_stopped_restart_hint">Streaming stopped. If FM does not behave correctly, fully close OpenRadioFM and open it again.</string>
     
     <!-- Premium Menu Strings -->
     <string name="premium_customization">Options Menu</string>
@@ -455,4 +454,14 @@ You can use the top shortcuts to navigate to RadioLogos or Downloads.</string>
     <string name="connectivity_notice_online_desc">Automatic download of updated logos and live internet radio streaming.</string>
     <string name="connectivity_notice_footer">You can change this mode at any time in Advanced Settings.</string>
     <string name="connectivity_notice_confirm">Understood and Continue</string>
+    <string name="stream_search_title">Find stream</string>
+    <string name="stream_search_hint_name">Station name</string>
+    <string name="stream_search_hint_country">Country</string>
+    <string name="stream_search_hint_city">City (optional)</string>
+    <string name="stream_search_btn">Search</string>
+    <string name="stream_search_searching">Searching…</string>
+    <string name="stream_search_no_results">No results. Try another name.</string>
+    <string name="stream_search_current">Current stream: %1$s</string>
+    <string name="stream_search_current_none">No custom stream (the database one is used if available)</string>
+    <string name="toast_stream_saved">Stream saved: %1$s</string>
 </resources>

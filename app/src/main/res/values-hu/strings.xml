@@ -1,6 +1,5 @@
 <resources>
     <string name="app_name">OpenRadioFM</string>
-    <string name="mt8163_stream_stopped_restart_hint">Leállítottad a streamet. Ha az FM nem viselkedik jól, zárd be teljesen az OpenRadioFM-et, majd nyisd meg újra.</string>
     
     <!-- Premium Menu Strings -->
     <string name="premium_customization">Beállítások menü</string>

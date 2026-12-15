@@ -107,6 +107,23 @@
                 android:textStyle="bold" />
 
             <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnPickStationStream"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_submenu_box"
+                android:gravity="center"
+                android:maxLines="1"
+                android:minHeight="48dp"
+                android:padding="2dp"
+                android:text="STREAM"
+                android:textAllCaps="true"
+                android:textColor="@color/white"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/btnRestoreOriginalStationName"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"

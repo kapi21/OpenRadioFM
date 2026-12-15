@@ -6,7 +6,6 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
-import android.widget.Toast;
 
 import com.example.openradiofm.R;
 import com.example.openradiofm.service.RadioMediaService;
@@ -389,17 +388,7 @@ public class OnlineStreamManager {
                 Log.w(TAG, "onStreamStoppedMt8163", e);
             }
         }
-
-        if (notifyMt8163DeferredHcn && mPlaybackManager != null && mPlaybackManager.getEngine() != null
-                && "MT8163".equals(mPlaybackManager.getEngine().getEngineName())) {
-            try {
-                Toast.makeText(mContext.getApplicationContext(),
-                        mContext.getString(R.string.mt8163_stream_stopped_restart_hint),
-                        Toast.LENGTH_LONG).show();
-            } catch (Exception e) {
-                Log.w(TAG, "Toast MT8163 stream stopped", e);
-            }
-        }
+        // v6: quitado el aviso «si la FM no responde, reinicia la app» (MT8163 en modo directo ya no lo necesita).
     }
 
     private void updateUI() {
