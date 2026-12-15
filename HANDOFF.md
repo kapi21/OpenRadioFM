@@ -28,8 +28,7 @@ _Última sesión: 2026-12-15 — NWD sin la radio original (`a61e096f`…`8f1b4f
 
 ## Hecho reciente (2026-12-14, última hora)
 - **APK de prueba:** `H:\OpenRadioFM - v6.0-alpha14-stream-volante-TEST.apk` (MD5 `432C1DD6…`; copia en `_RELEASES\`).
-  Sigue llamándose `6.0-alpha14-nwdsrc`: subir versión antes de repartirla. En el NWD está instalada la build anterior
-  (sin el cambio de FM1 de abajo).
+  Sustituida por la alpha15 (arriba).
 - **MT8163 probado por Jaime: todo funciona** (FM, streaming). Se quita el aviso «si la FM no responde, cierra la app»
   al volver de streaming a FM (`OnlineStreamManager`, cadena `mt8163_stream_stopped_restart_hint` borrada en todos los idiomas).
 - **Stream por emisora (probado en el NWD: OK):** botón **STREAM** en el diálogo de editar emisora (entre LOGO y
@@ -75,13 +74,10 @@ _Última sesión: 2026-12-15 — NWD sin la radio original (`a61e096f`…`8f1b4f
 - **Ramas remotas borradas:** `5.2.2`, `5.5-offline`, `5.2.0.MCU`, `K706_Root` (ya en `main`). Quedan `main`
   y `v6`. Releases y tags intactos; historial sin reescribir (clon ~485 MB).
 - `main` fusionada en `v6` en local (`4917602d`).
-- **Decisión de Jaime: `v6` sin publicar (ni push) hasta probar en MT8163.** (MT8163 ya probado OK el 14-dic.) `v6` va 7+ commits por delante
-  de `origin/v6`.
+- `v6` subida a `origin/v6` el 15-dic con permiso de Jaime; sigue sin fusionar en `main` ni publicar.
 - Issues abiertas sin tocar: #14 «Frequency Freeze», #15 compatibilidad Aycetry 9109S-4G.
 
-## Tarde 2026-12-14 (rama `v6`, sin push: `13eed8cf`…`60282d7c`)
-- **Instalada en el NWD** (adb `192.168.1.139:38877`) la build con todo lo de abajo (copia en `H:\OpenRadioFM - v6.0-alpha14-final-TEST.apk`, md5 `ef00eec2…`, para probar en MT8163); sigue llamándose
-  `6.0-alpha14-nwdsrc` (versionCode 70): subir versión antes de repartirla.
+## Tarde 2026-12-14 (rama `v6`, `13eed8cf`…`60282d7c`)
 - **APK 13,9 → 8,3 MB:** fuera Compose, media3 dash/rtsp/okhttp y `ic_app_logo_p2.png`. FM y streaming
   probados en el NWD; falta mirar el pack de iconos de color.
 - **Volante NWD en segundo plano:** teclas `0x3E`/`0x3F` (CAN) vía `com.nwd.action.ACTION_KEY_VALUE`. El
@@ -99,7 +95,7 @@ _Última sesión: 2026-12-15 — NWD sin la radio original (`a61e096f`…`8f1b4f
 - Informe completo: `INFORMES/REVISION_MOTORES_Y_APK_2026-12-14.md` (fuera de git).
 
 ## NWD (QS6 G5) directo al MCU — 2026-12-14 (rama `v6`)
-- **APK actual:** `6.0-alpha14-nwdsrc` (versionCode 70) en `_RELEASES/`, **instalada en el HU NWD** (G5 «bengal»,
+- **APK de ese día (la actual es la alpha15):** `6.0-alpha14-nwdsrc` (versionCode 70) en `_RELEASES/`, probada en el HU NWD (G5 «bengal»,
   Android 13, adb wifi `192.168.1.139`; el puerto cambia cada vez: Opciones de desarrollador → Depuración inalámbrica;
   la conexión se cae a menudo). Lleva también todo lo de MT8163 (alpha9). Probado: seek sin abrir el buscador, nombres
   correctos, sonido continuo, llamada, marcha atrás, arranque en frío; sin cierres en `logcat -b crash`.
@@ -170,10 +166,9 @@ Otros handoffs (no activos): `..\02_DISPOSITIVOS\Junsun V9 Plus\README_SPD_HANDO
 
 | Ítem | Valor |
 |------|--------|
-| Rama | `main` = `origin/main`; 2 archivos de código modificados sin commit desde antes del 2026-12-13 (`app/build.gradle.kts`, `K706RadioManager.java`: sin revisar) |
+| Rama | Trabajo en `v6` = `origin/v6` (6.0-alpha15); `main` = `origin/main`, en 5.8 |
 | Release GitHub | **[v5.8](https://github.com/kapi21/OpenRadioFM/releases/tag/v5.8)** (Latest) |
 | Commit tag `v5.8` | `ac0ca3ee` |
-| HEAD | solo docs posteriores al tag: `9dea3701` (ordenación, 2026-12-13) + el commit de cierre de esa misma sesión (`git log -2`) |
 | App en tag | `5.8` / versionCode `55` |
 | Web | https://kapi21.github.io/OpenRadioFM/ (`docs/`) |
 | Release anterior | `v5.6-fusion` |
