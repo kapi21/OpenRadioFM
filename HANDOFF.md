@@ -1,8 +1,32 @@
 # HANDOFF — OpenRadioFM (único handoff activo)
 
-_Última sesión: 2026-12-14 (última hora) — stream por emisora (radio-browser), volante NWD con FM1, MT8163 sin aviso; todo **sin commit**_
+_Última sesión: 2026-12-15 — NWD sin la radio original (`a61e096f`…`8f1b4ffc`), icono más grande, alpha15; `v6` con push_
 
-## Hecho reciente (2026-12-14, última hora — sin commit en `v6`)
+## NWD sin la radio original — 2026-12-15 (rama `v6`, `a61e096f`…`8f1b4ffc`)
+- **APK:** `_RELEASES/OpenRadioFM - v6.0-alpha15-TEST.apk` (MD5 `1b51aa3a…`, versionCode 71), instalada en el G5
+  y arranca bien. Icono con el dial al 88 % (`ESCALA` en `branding/generar_logo.py`). Detalle y medidas: `INFORMES/INDEPENDENCIA_NWD.md`.
+- **Hecho:** AutoScan y su parada por MCU; detección de radio en MCU (`0x0E` + trama 03; si no contesta, AIDL) sin vincular
+  el servicio OEM; NWD reconocido por `com.nwd.kernel`; FM/AM con `0x0C`/`0x0D` y teclas 0x2C, 0x2D, 0x48, 0x49, 0x5B
+  (TA e INTRO no); frecuencia al CAN solo si el servicio OEM no está.
+- **AutoScan en NWD:** no guardaba nada (sin RSSI y casi sin RDS). Ahora vale la parada del seek con piloto estéreo, con
+  parada mínima de 4,4 s; FM1 → FM2 sigue donde iba (antes volvía a 87,5). Probado: 18 en FM1 + 3 en FM2, para en 108,0.
+  **Límite:** una emisora en mono y sin RDS se salta (COPE 91,3). Los otros motores siguen volviendo a 87,5 (sin tocar).
+- **Cuadro «Buscar stream»:** campos y botón alineados (`StreamSearchField`). Probado.
+- **Estado del coche (10:57):** Jaime usa **Agama** (se elige en Ajustes del vehículo → Configuración → «Default Theme»; manda
+  sobre el ajuste de inicio de Android). `com.nwd.radio` y `.service` **reactivados**, pero siguen en `stopped=true` por el
+  `am force-stop` de la prueba: el servicio OEM no arranca solo hasta abrir una vez la radio original.
+- **Launcher oficial (`com.android.launcher`) vacío** desde el reinicio: vivo y sin cierres, `drag_layer` invisible. Espera un
+  mensaje de «carga terminada» (`MSG_FIRST_SHOW_LAUNCHER`) que no llega. Sigue igual con la OEM reactivada; **causa sin
+  confirmar** (por probar: abrir la radio original una vez, reiniciar y elegir el launcher oficial). No usar `force-stop` más.
+- **Decisión de Jaime:** que los usuarios no se líen → no pedirles que desactiven la radio original.
+- `pm enable`/`disable` tarda en guardarse: esperar ~20 s antes de reiniciar o se pierde.
+- IP del equipo: alterna entre `192.168.1.139` y `.166` (puerto 5555, serie `1a2bafeb`).
+- Memorias de antes del AutoScan: `/sdcard/RadioLogos/favoritos_20261215_084433.fav` (18 de FM1);
+  cargadas de nuevo a las 10:57, así que las del AutoScan ya no están.
+- **Sin probar:** sonido y arranque en frío completos sin la OEM; sonido en AM (la OEM avisa al DSP `ak7604`, nosotros no); cuadro;
+  volante físico, llamada, marcha atrás y streaming↔FM sin la OEM; respaldo AIDL (no hay equipo).
+
+## Hecho reciente (2026-12-14, última hora)
 - **APK de prueba:** `H:\OpenRadioFM - v6.0-alpha14-stream-volante-TEST.apk` (MD5 `432C1DD6…`; copia en `_RELEASES\`).
   Sigue llamándose `6.0-alpha14-nwdsrc`: subir versión antes de repartirla. En el NWD está instalada la build anterior
   (sin el cambio de FM1 de abajo).
@@ -28,11 +52,20 @@ _Última sesión: 2026-12-14 (última hora) — stream por emisora (radio-browse
   frecuencia o con `bandCycle`. El MCU sigue creyendo FM2 (no afecta).
 - jadx 1.5.0 se cuelga con ese APK OEM; `apktool d -r` (en `_ASSETS/descompilados/herramientas/`) va bien.
 
-## Pendiente (próxima sesión)
-1. Instalar la APK de H en el NWD y probar el volante delante (app) y detrás (launcher Agama): memorias y **FM1**.
-2. Si va bien: commit del código de hoy (stream, FM1, aviso MT8163; el diff está sin confirmar), subir versión y
-   seguir con la release 6.0 (MT8163 ya validado).
-3. Traducir las cadenas nuevas del buscador (solo es/en).
+## Pendiente para la release 6.0
+**Obligatorio**
+1. En el NWD, con la radio original funcionando (abrirla una vez): arranque en frío, AutoScan, memorias, volante, llamada,
+   marcha atrás y streaming↔FM. Es como la tendrán los usuarios.
+2. Recuperar el launcher oficial o, al menos, saber por qué quedó en blanco.
+3. Reprobar en MT8163 la build final (lo probado OK el 14-dic es la alpha14).
+4. CHANGELOG (no hay entrada 6.0), README y web (siguen en 5.8); avisar de lo que no se ha probado en equipo:
+   K706, SPD, Jancar, FYT y MTK8259_8667.
+5. Versión `6.0` + versionCode 72, APK final con la misma firma que la 5.8, probar actualización 5.8 → 6.0, fusionar `v6`
+   en `main`, tag y GitHub Release.
+
+**Recomendable:** mandar antes la build a Luis (K706) y Csaba (MTK8259_8667).
+**Puede esperar:** emisoras en mono en el AutoScan; botones recortados en «Editar nombre de emisora»; nombres RDS a medias
+(«TENAAL» en 105,9 y 107,1); traducir las cadenas nuevas (solo es/en); R8.
 
 ## Limpieza del repo en GitHub — 2026-12-14 (noche)
 - **`main` (`976da978`, con push):** fuera 298 de 300 fuentes de `docs/editor/ttf` (el editor solo usa

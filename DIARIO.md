@@ -2,6 +2,13 @@
 
 Qué se hizo cada día, lo más reciente arriba. Estado actual y pendientes: `HANDOFF.md`.
 
+## 2026-12-15
+- NWD sin depender de la radio original: AutoScan, detección, FM/AM y teclas por el MCU (`a61e096f`).
+- AutoScan en NWD: guarda por piloto estéreo y sigue en FM2 sin repetir (`422fbef2`). Probado: 21 emisoras, para en 108,0.
+- Cuadro «Buscar stream» alineado (`9362a39d`); icono con el dial más grande y alpha15 (`8f1b4ffc`).
+- Prueba con la radio original desactivada: la app va bien, pero tras reiniciar el launcher oficial quedó en blanco; reactivada
+  la radio, sigue igual (causa sin confirmar). Jaime usa Agama. Decidido: no pedir a los usuarios que desactiven nada.
+
 ## 2026-12-14
 - Auditoría del motor NWD (QS6 G5) contra el smali OEM (`INFORMES/AUDITORIA_NWD.md`): estéreo mal mandado, desmute que no sonaba, sintonía de arranque perdida, PS pegado, etc.; alpha10 con las mejoras.
 - Probado en el coche por adb: una app de terceros puede registrarse en `com.nwd.kernel` y recibir las tramas del MCU (sonda alpha11).
