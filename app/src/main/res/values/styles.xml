@@ -148,6 +148,28 @@
         <item name="android:focusable">true</item>
     </style>
 
+    <!-- Campos del buscador de stream: mismo ancho y alto entre sí, y alto igual al botón (48dp). -->
+    <style name="StreamSearchField">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginEnd">8dp</item>
+        <item name="android:background">@drawable/bg_submenu_box</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:imeOptions">actionSearch|flagNoExtractUi|flagNoFullscreen</item>
+        <item name="android:inputType">textCapWords</item>
+        <item name="android:minHeight">0dp</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">12dp</item>
+        <item name="android:paddingTop">0dp</item>
+        <item name="android:paddingBottom">0dp</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:textColor">@android:color/white</item>
+        <item name="android:textColorHint">#88FFFFFF</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+
     <style name="DialogBoxTitle">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>

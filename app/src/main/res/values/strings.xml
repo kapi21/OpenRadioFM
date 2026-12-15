@@ -463,13 +463,13 @@ Puedes usar los atajos superiores para navegar a RadioLogos o Descargas.</string
     <string name="connectivity_notice_footer">Puedes cambiar este modo en cualquier momento desde Ajustes Avanzados.</string>
     <string name="connectivity_notice_confirm">Entendido y Continuar</string>
     <string name="stream_search_title">Buscar stream</string>
-    <string name="stream_search_hint_name">Nombre de la emisora</string>
+    <string name="stream_search_hint_name">Emisora</string>
     <string name="stream_search_hint_country">País</string>
-    <string name="stream_search_hint_city">Ciudad (opcional)</string>
+    <string name="stream_search_hint_city">Ciudad</string>
     <string name="stream_search_btn">Buscar</string>
     <string name="stream_search_searching">Buscando…</string>
     <string name="stream_search_no_results">Sin resultados. Prueba con otro nombre.</string>
     <string name="stream_search_current">Stream actual: %1$s</string>
-    <string name="stream_search_current_none">Sin stream propio (se usa el de la base de datos si existe)</string>
+    <string name="stream_search_current_none">Sin stream propio</string>
     <string name="toast_stream_saved">Stream guardado: %1$s</string>
 </resources>
