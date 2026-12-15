@@ -83,6 +83,8 @@ _Última sesión: 2026-12-15 — alpha17 probada por Jaime en el coche: OK, comm
 5. Versión `6.0` + versionCode 74, APK final con la misma firma que la 5.8, probar actualización 5.8 → 6.0, fusionar `v6`
    en `main`, tag y GitHub Release.
 
+**Decidido 15-dic (Jaime):** quitar los agradecimientos de la 5.8 (Csaba, Luis, Al). Ya fuera del texto de la release 6.0. **Pendiente para la próxima actualización:** diálogo «Acerca de» (`dialog_about.xml`, cadenas `about_contrib_*` en todos los idiomas). Siguen en README, CHANGELOG y web (sin decidir). Licencia: GPL-3.0 desde la 6.0 (commit `75230fdd`); falta confirmar con Csaba lo suyo del V7.
+
 **Recomendable:** mandar antes la build a Luis (K706) y Csaba (MTK8259_8667).
 **Puede esperar:** emisoras en mono en el AutoScan; botones recortados en «Editar nombre de emisora»; nombres RDS a medias
 («TENAAL» en 105,9 y 107,1); traducir las cadenas nuevas (solo es/en); R8.
