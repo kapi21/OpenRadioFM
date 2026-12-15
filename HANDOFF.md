@@ -75,10 +75,9 @@ _Última sesión: 2026-12-15 — alpha17 probada por Jaime en el coche: OK, comm
 
 ## Pendiente para la release 6.0
 **Obligatorio**
-1. En el NWD, con la radio original funcionando (abrirla una vez): arranque en frío, AutoScan, memorias, volante, llamada,
-   marcha atrás y streaming↔FM. Es como la tendrán los usuarios.
-2. Recuperar el launcher oficial o, al menos, saber por qué quedó en blanco.
-3. Reprobar en MT8163 la build final (lo probado OK el 14-dic es la alpha14), incluido que siga en modo directo.
+1. ~~NWD con la radio original (arranque en frío, AutoScan, memorias, volante, llamada, marcha atrás, streaming↔FM)~~ — probado OK por Jaime (15-dic, alpha17).
+2. ~~Launcher oficial en blanco~~ — solucionado (15-dic).
+3. ~~Reprobar MT8163~~ — reprobado OK (15-dic, alpha17).
 4. CHANGELOG (no hay entrada 6.0), README y web (siguen en 5.8); avisar de lo que no se ha probado en equipo:
    K706, SPD, Jancar, FYT y MTK8259_8667.
 5. Versión `6.0` + versionCode 74, APK final con la misma firma que la 5.8, probar actualización 5.8 → 6.0, fusionar `v6`
