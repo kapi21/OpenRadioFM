@@ -3,7 +3,7 @@
 [![Version](https://img.shields.io/badge/version-v6.0-green.svg)]()
 [![Branch](https://img.shields.io/badge/branch-main-informational.svg)]()
 
-[![License](https://img.shields.io/badge/license-Apache_2.0-green.svg)](LICENSE)
+[![License](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Android_4.4+-orange.svg)]()
 [![Hardware](https://img.shields.io/badge/hardware-MT8163_|_MT8768_|_K706_|_NWD_(QS,_G5)_|_MTK8259_8667_|_FYT%2FOEM_|_SPD-purple.svg)]()
 
@@ -643,9 +643,12 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 Copyright 2025-2026 Jimmy80
 
-Licensed under the Apache License, Version 2.0.
-See LICENSE file for details.
+This program is free software: you can redistribute it and/or modify it under the terms of the
+GNU General Public License, version 3, as published by the Free Software Foundation.
+See the LICENSE file for details.
 ```
+
+**OpenRadioFM 6.0 en adelante se publica bajo GPL-3.0.** Las versiones anteriores (hasta la 5.8) se publicaron bajo Apache 2.0 y siguen disponibles con esa licencia.
 
 ---
 

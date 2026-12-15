@@ -33,6 +33,9 @@
 - NWD **sin** la radio original (arranque en frío completo) y sonido en AM sin ella.
 - Junsun V7 / MT8768 (mismo camino que en la 5.8).
 
+### Licencia
+- A partir de la 6.0 el proyecto pasa a **GPL-3.0** (hasta la 5.8 fue Apache 2.0, que sigue valiendo para esas versiones).
+
 ### Agradecimientos
 - **Csaba**, **Luis [@luisfandi](https://github.com/luisfandi)** y **Al @a87lv**, por las pruebas y el feedback de la 5.8 sobre la que se construye esta versión.
 
