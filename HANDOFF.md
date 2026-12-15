@@ -94,6 +94,7 @@ _Última sesión: 2026-12-15 — **6.0 publicada** (GPL-3.0), web con estética 
 3. Próxima actualización (6.0.1): quitar agradecimientos de la app; cadenas nuevas (STREAM, buscador) solo están en es/en. Añadir en «Acerca de» una línea con la licencia (GPL-3.0) y el enlace al código: el APK 6.0 no lleva ningún aviso de licencia dentro.
 4. Publicar el mensaje en el grupo de Telegram de Radios Android (borrador hecho en la sesión).
 5. Recomendable: pasar la build a los testers de K706 y MTK8259_8667 (siguen sin probar K706, SPD, Jancar, FYT, MTK8259_8667 y V7).
+7. Issue de un desarrollador (BRAXIII) sobre RDS en RK3326/RK01: respuesta redactada en la sesión (clase oculta `android.radio.RadioPlayer` + callback HCN, sin probar en RK01); publicarla si no se ha hecho. Historial con APKs antiguos: se deja (reescribirlo rompería tags y hashes).
 6. Revisión del repo (15-dic): pendiente sustituir la fuente propietaria `Formula1-Bold_web_0.ttf` del editor web (`docs/editor/`) por una libre y confirmar la licencia de `DS-DIGI.TTF`. IPs y serie ya quitados.
 **Puede esperar:** emisoras en mono en el AutoScan; botones recortados en «Editar nombre de emisora»; nombres RDS a medias
 («TENAAL» en 105,9 y 107,1); R8; emojis de las tarjetas nuevas de la web (se ven apagados); cifra «12 idiomas» de la web frente a 13.

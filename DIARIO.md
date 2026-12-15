@@ -7,6 +7,8 @@ Qué se hizo cada día, lo más reciente arriba. Estado actual y pendientes: `HA
 - CHANGELOG, README y web de la 6.0 en 8 idiomas; Antigravity revisó las traducciones. Web con icono y estética Dial, favicon y dispositivos compatibles (`b4b987e6`).
 - Release **6.0** publicada en GitHub con APK de 8,4 MB (misma firma que la 5.8). Decidido pasar a **GPL-3.0** desde la 6.0 y se recreó la release (`75230fdd`).
 - Quitados los agradecimientos de la 5.8 de release, README, CHANGELOG y web (`ab461340`); en la app quedan para la próxima actualización.
+- Revisión del repo público: sin claves ni datos sensibles; quitadas IPs y serie del HANDOFF y del README de magisk (`ef1d3fe5`). Pendiente la fuente Formula1 del editor web. Historial pesado (APKs antiguos): se deja como está.
+- Respuesta preparada (ES/EN) a una issue sobre RDS en RK3326/RK01: cómo lo hacemos en HCN (`android.radio.RadioPlayer` y callback de `com.hcn.autoradio`), sin confirmar en ese hardware.
 - Descartado cerrar la app y seguir la sospecha sobre NavRadio. Mensaje de Telegram para el grupo de Radios Android redactado.
 
 ## 2026-12-15 (mañana)
