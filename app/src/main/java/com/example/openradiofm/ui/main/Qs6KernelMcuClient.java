@@ -325,6 +325,16 @@ public final class Qs6KernelMcuClient {
         return buildFmAction((byte) 0x05, (byte) 0x01);
     }
 
+    /** Ir a FM (OEM {@code RadioActionType.SET_FM}): (0x0C, 1). */
+    public static byte[] buildFmGoToFm() {
+        return buildFmAction((byte) 0x0C, (byte) 0x01);
+    }
+
+    /** Ir a AM (OEM {@code RadioActionType.SET_AM}): (0x0D, 1). */
+    public static byte[] buildFmGoToAm() {
+        return buildFmAction((byte) 0x0D, (byte) 0x01);
+    }
+
     /** AMS (OEM {@code RadioManager.AMS}): (6, 1). */
     public static byte[] buildFmAms() {
         return buildFmAction((byte) 0x06, (byte) 0x01);

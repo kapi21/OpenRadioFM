@@ -135,13 +135,14 @@ public class QS6EngineeringDialog extends Dialog {
         // Mantener sesión: reconectar al abrir el menú (no depende de pulsar BIND_KERNEL cada vez).
         try { mKernelClient.connect(); } catch (Exception ignored) {}
 
+        // Sin connect(): el motor decide si hace falta el servicio OEM; abrir este menú no debe vincularlo.
         mNwdAdapter = NWDTunerAdapter.getInstance(getContext());
-        try { mNwdAdapter.connect(); } catch (Exception ignored) {}
 
         mIsRunning = true;
         logEvent("SYS", "QS6_NWD_ENGINEERING_MATRIX_V1");
         logEvent("SYS", "NWD_AIDL=" + (getQs6Engine() != null && getQs6Engine().isNwdServiceBound()
-                ? "BOUND" : "DISCONNECTED"));
+                ? "BOUND" : "DISCONNECTED")
+                + " RADIO=" + (getQs6Engine() != null ? getQs6Engine().getRadioPath() : "-"));
         startUpdateLoop();
     }
 

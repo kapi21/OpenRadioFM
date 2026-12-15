@@ -242,6 +242,7 @@ public class RadioMediaService extends MediaBrowserServiceCompat {
             // 0x3f (63): Preset Down
             // 0x04 (4): Change Band
             // 0x2e (46): AMS
+            // 0x2c ST, 0x2d LOC, 0x48 FM, 0x49 AM, 0x5b AF: ver handleNwdRadioKeyWithoutOem
             switch (keyValue) {
                 case 0x10:
                 case 0x05:
@@ -280,6 +281,9 @@ public class RadioMediaService extends MediaBrowserServiceCompat {
                             Log.w(TAG, "Error ejecutando scan en QS6 NWD key", e);
                         }
                     }
+                    break;
+                default:
+                    handleNwdRadioKeyWithoutOem(keyValue);
                     break;
             }
         }
@@ -1166,6 +1170,31 @@ public class RadioMediaService extends MediaBrowserServiceCompat {
     private long mNwdPendingPresetUptime = 0L;
     private final Runnable mNwdApplyPendingPreset = this::applyNwdPendingPreset;
 
+    /**
+     * Teclas que solo atendía la radio OEM (RadioManager.handlePanelKey). Con su servicio activo no se
+     * tocan: las hace él, y repetir un conmutador lo desharía. Como la OEM, solo con la radio de fuente.
+     * Fuera a propósito: 0x5A TA (barre el dial y abre la app OEM) y 0x3D INTRO (recorre las memorias
+     * del MCU, que esta app no usa).
+     */
+    private void handleNwdRadioKeyWithoutOem(int keyValue) {
+        if (!(mEngine instanceof com.example.openradiofm.data.source.QS6Engine)) return;
+        final com.example.openradiofm.data.source.QS6Engine engine =
+                (com.example.openradiofm.data.source.QS6Engine) mEngine;
+        if (engine.isOemRadioServiceAvailable() || !engine.isRadioSourceSelected()) return;
+        try {
+            switch (keyValue) {
+                case 0x2c: engine.setStereo(!engine.isStereoDecoderEnabled()); break;
+                case 0x2d: engine.toggleDxLocal(); break;
+                case 0x48: engine.goToFm(); break;
+                case 0x49: engine.goToAm(); break;
+                case 0x5b: engine.toggleRdsFeature(1); break;
+                default: break;
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "Tecla NWD 0x" + Integer.toHexString(keyValue) + " falló", e);
+        }
+    }
+
     private void handleNwdSteeringPresetKey(int direction) {
         if (direction == 0) return;
         if (!(mEngine instanceof com.example.openradiofm.data.source.QS6Engine)) {
@@ -1183,7 +1212,8 @@ public class RadioMediaService extends MediaBrowserServiceCompat {
                 band = mNwdPendingPresetBand;
                 freq = mNwdPendingPresetFreq;
             } else {
-                band = getCurrentBandOrDefault(0);
+                // La banda, del motor: la sesión no se entera de la inicial si el equipo arranca en AM.
+                band = mEngine.getCurrentBand();
                 freq = getLiveFreqKhzOrDefault(0);
             }
             final int target = resolveSequentialPreset(band, freq, direction);
@@ -1196,10 +1226,13 @@ public class RadioMediaService extends MediaBrowserServiceCompat {
             mNwdPendingPresetFreq = target;
             mNwdPendingPresetBand = targetBand;
             mNwdPendingPresetUptime = now;
+            // Sin servicio OEM no hay salto que esperar.
+            final long delay = ((com.example.openradiofm.data.source.QS6Engine) mEngine)
+                    .isOemRadioServiceAvailable() ? NWD_OEM_PREFEB_SETTLE_MS : 0L;
             Log.i(TAG, "NWD volante: memoria " + target + " banda " + targetBand
-                    + " (desde " + freq + "/" + band + "), se aplica tras el salto OEM");
+                    + " (desde " + freq + "/" + band + "), se aplica en " + delay + " ms");
             mMainHandler.removeCallbacks(mNwdApplyPendingPreset);
-            mMainHandler.postDelayed(mNwdApplyPendingPreset, NWD_OEM_PREFEB_SETTLE_MS);
+            mMainHandler.postDelayed(mNwdApplyPendingPreset, delay);
         } catch (Exception e) {
             Log.w(TAG, "handleNwdSteeringPresetKey(" + direction + ") falló", e);
         }

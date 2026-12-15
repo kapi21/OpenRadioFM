@@ -25,7 +25,8 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.CAPTURE_AUDIO_OUTPUT" />
     <queries>
-        <!-- NWD Service -->
+        <!-- NWD: kernel (habla con el MCU) y servicio de radio OEM (respaldo) -->
+        <package android:name="com.nwd.kernel" />
         <package android:name="com.nwd.radio.service" />
         <intent>
             <action android:name="com.nwd.radio.service.ACTION_RADIO_SERVICE" />

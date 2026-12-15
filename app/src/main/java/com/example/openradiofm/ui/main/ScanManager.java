@@ -173,13 +173,13 @@ public class ScanManager {
     }
 
     /**
-     * QS6: AutoScan lento prioriza AIDL (tune/seek) para no competir con el barrido por software;
-     * fuera de AutoScan el motor usa MCU primero.
+     * QS6: avisa al motor de que el AutoScan lento está en marcha (mantiene la subbanda FM1/2/3 pedida
+     * mientras el dial se mueve). Seek y sintonía van por MCU, como fuera del AutoScan.
      */
-    private void applyQs6AutoScanOemPath(boolean preferred) {
+    private void applyQs6AutoScanActive(boolean active) {
         if (mActivity == null || mActivity.mEngine == null) return;
         if (mActivity.mEngine instanceof QS6Engine) {
-            ((QS6Engine) mActivity.mEngine).setAutoScanOemPreferred(preferred);
+            ((QS6Engine) mActivity.mEngine).setAutoScanActive(active);
         }
     }
 
@@ -294,7 +294,11 @@ public class ScanManager {
                 mMainHandler.removeCallbacks(mSlowSeekRunnable);
                 mMainHandler.removeCallbacks(mClearScanSuppressRunnable);
                 mSlowSeekAutoScan = false;
-                applyQs6AutoScanOemPath(false);
+                if (mActivity.mEngine instanceof QS6Engine) {
+                    // Cortar también el seek que el MCU tenga en curso, no solo nuestros pasos.
+                    mActivity.mEngine.stopScan();
+                }
+                applyQs6AutoScanActive(false);
                 mAutoOverwritePresets = false;
                 mIsScanning = false;
                 mSuppressOemScanTrueUntilFalse = false;
@@ -360,7 +364,7 @@ public class ScanManager {
 
     private void startAutoScanOverwrite(ImageButton btn) {
         if (mActivity.mEngine == null) return;
-        applyQs6AutoScanOemPath(true);
+        applyQs6AutoScanActive(true);
         mAutoScanSessionId++;
         mAutoOverwritePresets = true;
         mSlowFinishPosted = false;
@@ -424,7 +428,7 @@ public class ScanManager {
         } catch (Exception e) {
             mIsScanning = false;
             mSlowSeekAutoScan = false;
-            applyQs6AutoScanOemPath(false);
+            applyQs6AutoScanActive(false);
             applyScanButtonVisual(false, btn);
             mActivity.showToast(mActivity.getString(R.string.toast_autoscan_start_failed));
         }
@@ -445,7 +449,7 @@ public class ScanManager {
         mSlowAutoscanFinishEpochMs = android.os.SystemClock.elapsedRealtime();
         mMainHandler.removeCallbacks(mSlowSeekRunnable);
         mSlowSeekAutoScan = false;
-        applyQs6AutoScanOemPath(false);
+        applyQs6AutoScanActive(false);
         mAutoOverwritePresets = false;
         mIsScanning = false;
         mSuppressOemScanTrueUntilFalse = true;

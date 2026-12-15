@@ -681,18 +681,16 @@ public class RadioServiceController {
     }
 
     private boolean isQS6() {
-        try {
-            mContext.getPackageManager().getPackageInfo("com.nwd.radio.service", 0);
-            return true;
-        } catch (Exception e) {
-            // Algunas ROM NWD exponen la radio OEM como app (com.nwd.radio) en lugar del servicio.
+        // com.nwd.kernel basta: la radio va directa al MCU aunque no exista la radio OEM.
+        final String[] nwdPackages = { "com.nwd.kernel", "com.nwd.radio.service", "com.nwd.radio" };
+        for (String pkg : nwdPackages) {
             try {
-                mContext.getPackageManager().getPackageInfo("com.nwd.radio", 0);
+                mContext.getPackageManager().getPackageInfo(pkg, 0);
                 return true;
             } catch (Exception ignored) {
-                return false;
             }
         }
+        return false;
     }
 
     private boolean isSpd() {

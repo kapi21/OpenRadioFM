@@ -19,6 +19,7 @@ import com.nwd.radio.service.RadioFeature;
  */
 public class NWDTunerAdapter {
     private static final String TAG = "NWDTunerAdapter";
+    private static final String SERVICE_PACKAGE = "com.nwd.radio.service";
     private static NWDTunerAdapter sInstance;
 
     private final Context mContext;
@@ -27,6 +28,8 @@ public class NWDTunerAdapter {
     private volatile RadioFeature mService;
     private volatile boolean mIsBound = false;
     private volatile RadioCallback mCallback;
+    /** Aviso en el hilo principal al vincular el servicio OEM. */
+    private volatile Runnable mOnConnected;
     /**
      * Intención de estar vinculado. false tras disconnect(): cualquier onServiceConnected tardío,
      * reconexión pendiente o muerte del binder se ignora (evita reconexión zombi tras liberar).
@@ -96,6 +99,8 @@ public class NWDTunerAdapter {
                     scheduleReconnect("registCallbackRemoteException");
                 }
             }
+            final Runnable r = mOnConnected;
+            if (r != null) r.run();
         }
 
         @Override
@@ -118,7 +123,7 @@ public class NWDTunerAdapter {
 
     private NWDTunerAdapter(Context ctx) {
         this.mContext = ctx.getApplicationContext();
-        bind();
+        // No se vincula aquí: solo con connect(), cuando la radio no está en el MCU (QS6Engine).
     }
 
     public static synchronized NWDTunerAdapter getInstance(Context ctx) {
@@ -130,6 +135,19 @@ public class NWDTunerAdapter {
 
     public void connect() {
         bind();
+    }
+
+    public void setOnConnected(Runnable r) {
+        mOnConnected = r;
+    }
+
+    /** El servicio de radio OEM está instalado y sin desactivar. */
+    public static boolean isServiceAvailable(Context ctx) {
+        try {
+            return ctx.getPackageManager().getApplicationInfo(SERVICE_PACKAGE, 0).enabled;
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     public void disconnect() {
@@ -219,6 +237,10 @@ public class NWDTunerAdapter {
 
     private void scheduleReconnect(String reason) {
         if (mReconnectScheduled) return;
+        if (!isServiceAvailable(mContext)) {
+            Log.w(TAG, "scheduleReconnect(" + reason + "): servicio OEM ausente o desactivado, no se reintenta");
+            return;
+        }
         mReconnectScheduled = true;
         long delayMs;
         // Backoff rápido al principio; luego tope 10s
