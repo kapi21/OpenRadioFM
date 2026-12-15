@@ -91,7 +91,7 @@ _Última sesión: 2026-12-15 — **6.0 publicada** (GPL-3.0), web con estética 
 ## Pendiente tras la 6.0
 1. Probar la actualización 5.8 → 6.0 en un equipo (debería instalarse encima por la firma; sin comprobar).
 2. Confirmar GPL-3.0 con el colaborador del V7.
-3. Próxima actualización (6.0.1): quitar agradecimientos de la app; cadenas nuevas (STREAM, buscador) solo están en es/en.
+3. Próxima actualización (6.0.1): quitar agradecimientos de la app; cadenas nuevas (STREAM, buscador) solo están en es/en. Añadir en «Acerca de» una línea con la licencia (GPL-3.0) y el enlace al código: el APK 6.0 no lleva ningún aviso de licencia dentro.
 4. Publicar el mensaje en el grupo de Telegram de Radios Android (borrador hecho en la sesión).
 5. Recomendable: pasar la build a los testers de K706 y MTK8259_8667 (siguen sin probar K706, SPD, Jancar, FYT, MTK8259_8667 y V7).
 **Puede esperar:** emisoras en mono en el AutoScan; botones recortados en «Editar nombre de emisora»; nombres RDS a medias
