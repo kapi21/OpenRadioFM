@@ -1,8 +1,8 @@
 # HANDOFF — OpenRadioFM (único handoff activo)
 
-_Última sesión: 2026-12-15 — alpha17 lista para probar (cierre en NWD y V7 como en la 5.8); su código sigue **sin commit** en la carpeta, hasta que Jaime la pruebe_
+_Última sesión: 2026-12-15 — alpha17 probada por Jaime en el coche: OK, commiteada en `v6`_
 
-## NWD: al cerrar la app se calla la radio — 2026-12-15 (código **sin commit**, sin probar en el coche)
+## NWD: al cerrar la app se calla la radio — 2026-12-15 (alpha17 probada OK por Jaime, commiteada)
 - **APK:** `_RELEASES/OpenRadioFM - v6.0-alpha17-TEST.apk` y en `H:\` (MD5 `503460d1…`, versionCode 73). Incluye también lo del V7.
 - **Problema (Jaime):** al quitarla de recientes o con el botón apagar, la radio seguía sonando.
 - **Causa:** de recientes, segura: el servicio no tenía `onTaskRemoved` y la fuente se quedaba en radio. Del botón, **sin confirmar**
@@ -16,7 +16,7 @@ _Última sesión: 2026-12-15 — alpha17 lista para probar (cierre en NWD y V7 c
   girar/cambiar diseño → no se corta; con Spotify o Bluetooth sonando, quitar la app → no se cortan; volante tras cerrar → no la enciende.
 - **Límite:** «Forzar detención» o el limpiador de memoria no avisan a la app.
 
-## Junsun V7 / MT8768 como en la 5.8 — 2026-12-15 (código **sin commit**, sin probar en equipo)
+## Junsun V7 / MT8768 como en la 5.8 — 2026-12-15 (commiteado; V7 sin probar en equipo)
 - El modo directo de la v6 solo arranca si el chip es MT8163 (`MT8163Engine.isDirectModeSupportedChip()`: Build.HARDWARE/BOARD
   y `ro.*platform`). El V7 y cualquier chip no reconocido van por `com.hcn.autoradio` (contrato V31), sin puente ni permiso de
   micrófono. El interruptor de modo ingeniería sale apagado y bloqueado en esos equipos.
