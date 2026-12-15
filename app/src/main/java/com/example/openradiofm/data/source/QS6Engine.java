@@ -499,10 +499,11 @@ public class QS6Engine implements RadioEngine {
     /** dt 0x03: [5]=band [6]=prefab [7..8]=freq LE (FM en 10 kHz, AM en kHz) [9..16]=PS opcional. */
     private void handleRxFrequency(byte[] f, RadioEngineCallback cb) {
         if (f.length < 10) return;
-        final int band = f[5] & 0xFF;
+        int band = f[5] & 0xFF;
         final int raw = (f[7] & 0xFF) | ((f[8] & 0xFF) << 8);
         if (raw <= 0) return;
         final int freqKhz = (band < 3) ? raw * 10 : raw;
+        band = applyPinnedFmBand(band, freqKhz);
         final String ps = (f.length >= 18) ? RdsEbuCharset.decode(f, 9, 8).trim() : "";
 
         final boolean changed = (freqKhz != mCurrentFreq || band != mCurrentBand)
@@ -650,6 +651,7 @@ public class QS6Engine implements RadioEngine {
         try { if (mAdapter != null) mAdapter.setBand(band); } catch (Throwable ignored) {}
     }
     @Override public void bandCycle() {
+        sPinnedFmFreqKhz = -1; // el usuario cambia de banda: la que diga el MCU
         try {
             if (mKernel != null) {
                 mKernel.requestRaw(Qs6KernelMcuClient.buildFmBandCycle());
@@ -824,7 +826,37 @@ public class QS6Engine implements RadioEngine {
         mAutoScanOemPreferred = oemPreferred;
     }
 
+    // ------------------------------------------------------------
+    // Subbanda FM fijada por la app. El MCU NWD no tiene orden para elegir FM1/FM2/FM3 dentro de FM
+    // (OEM RadioManager.setCurrentFrequency solo manda 0x0C/0x0D para pasar entre FM y AM; la banda
+    // de la trama de sintonía la ignora). Tras el prefeb() OEM del volante se queda en FM2 aunque
+    // sintonicemos con banda 0. Mientras el MCU siga en la frecuencia que pidió la app, mostramos la
+    // banda que pidió la app. Estático: Activity y servicio tienen cada uno su QS6Engine.
+    // ------------------------------------------------------------
+    private static volatile int sPinnedFmFreqKhz = -1;
+    private static volatile int sPinnedFmBand = 0;
+
+    private static void pinFmBand(int freqKhz, int band) {
+        if (band >= 0 && band < 3 && freqKhz > 30000) {
+            sPinnedFmBand = band;
+            sPinnedFmFreqKhz = freqKhz;
+        } else {
+            sPinnedFmFreqKhz = -1;
+        }
+    }
+
+    private static int applyPinnedFmBand(int mcuBand, int freqKhz) {
+        final int pf = sPinnedFmFreqKhz;
+        if (pf <= 0 || mcuBand >= 3) return mcuBand;
+        if (freqKhz != pf) {
+            sPinnedFmFreqKhz = -1; // el MCU se ha ido a otra frecuencia: manda él
+            return mcuBand;
+        }
+        return sPinnedFmBand;
+    }
+
     public void tuneWithBand(int freqKhz, int band) {
+        pinFmBand(freqKhz, band);
         mCurrentFreq = freqKhz;
         mCurrentBand = band;
         mLastRequestedFreq = freqKhz;
