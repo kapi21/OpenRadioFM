@@ -36,6 +36,8 @@ public class ScanManager {
     private static final int MAX_RESULTS = 18;
     /** Tiempo mínimo en una frecuencia antes de validar (QS6: scan AMS iba demasiado rápido). */
     private static final long RDS_WAIT_MS = 5200L;
+    /** QS6: parada mínima en cada emisora, algo más que la validación. */
+    private static final long QS6_MIN_DWELL_MS = 4400L;
     /** SPD: al usar seek hardware, el “settle” de RDS suele ser más rápido. */
     private static final long SPD_RDS_WAIT_MS = 1300L;
     /** AutoScan sobrescritura: validar antes (señal fuerte o RDS); equilibrio entre rapidez y estabilidad. */
@@ -105,6 +107,8 @@ public class ScanManager {
     private int mAutoScanSessionId = 0;
     private boolean mAutoOverwritePresets = false;
     private int mNextAutoPresetSlot = 0;
+    /** Última emisora de la banda anterior al pasar de FM1 a FM2 o de FM2 a FM3: no repetirla. */
+    private int mCarriedFreqKhz = 0;
     /** Memorias escritas en disco durante esta sesión (puede abarcar FM1+FM2+FM3). */
     private int mTotalAutoScanPresetsSaved = 0;
     /** true = AutoScan usa seekUp periódico (lento); no llamar engine.scan() ni stopScan() OEM. */
@@ -145,6 +149,15 @@ public class ScanManager {
                 runSpdSeekAutoScanStep();
                 mMainHandler.postDelayed(this, SPD_AUTOSCAN_INTERVAL_MS);
                 return;
+            }
+            if (mActivity.mEngine instanceof QS6Engine) {
+                // El intervalo cuenta desde que arranca el seek: sin esto, a veces solo paraba 2-3 s en una
+                // emisora y la validación (RDS_WAIT_AUTOSCAN_MS) ya la encontraba en otra frecuencia.
+                final long dwell = android.os.SystemClock.elapsedRealtime() - mLastScanFreqSetAtMs;
+                if (dwell < QS6_MIN_DWELL_MS) {
+                    mMainHandler.postDelayed(this, QS6_MIN_DWELL_MS - dwell);
+                    return;
+                }
             }
             try {
                 int cur = mActivity.mEngine.getCurrentFreq();
@@ -373,6 +386,7 @@ public class ScanManager {
         mMainHandler.removeCallbacks(mClearScanSuppressRunnable);
         mNextAutoPresetSlot = 0;
         mTotalAutoScanPresetsSaved = 0;
+        mCarriedFreqKhz = 0;
         mLastScanFreq = 0;
         mLastSlowSeekTickFreq = -1;
         mAutoSavedByKey.clear();
@@ -625,6 +639,8 @@ public class ScanManager {
             }
         }
 
+        if (isAlreadyAccepted(freqKhz)) return; // guardada en la banda anterior
+
         // 2) Si estaba pendiente, aceptarla inmediatamente (RDS confirmado = válida).
         final int key = normalizeKey(freqKhz);
         Pending p = mPendingByKey.get(key);
@@ -654,10 +670,16 @@ public class ScanManager {
         if (b >= 2) return false;
 
         final int nextBand = b + 1;
+        int carriedFreq = 0;
 
         try {
             if (mActivity.mEngine instanceof QS6Engine) {
-                ((QS6Engine) mActivity.mEngine).tuneWithBand(FM_BAND_START_KHZ, nextBand);
+                // Seguir desde la última emisora guardada: volver a 87,5 repetiría las de la banda anterior.
+                carriedFreq = mCapturedList.isEmpty()
+                        ? FM_BAND_START_KHZ
+                        : mCapturedList.get(mCapturedList.size() - 1).frequency;
+                ((QS6Engine) mActivity.mEngine).tuneWithBand(carriedFreq, nextBand);
+                notifyQs6Band(nextBand);
             } else if (mActivity.mEngine instanceof K706Engine
                     || mActivity.mEngine instanceof MT8163Engine
                     || mActivity.mEngine instanceof MTK8259_8667Engine) {
@@ -684,6 +706,7 @@ public class ScanManager {
         } catch (Exception ignored) {
         }
 
+        mCarriedFreqKhz = carriedFreq;
         mCapturedList.clear();
         mPendingByKey.clear();
         mAutoSavedByKey.clear();
@@ -759,6 +782,7 @@ public class ScanManager {
             }
             if (mActivity.mEngine instanceof QS6Engine) {
                 ((QS6Engine) mActivity.mEngine).tuneWithBand(FM_BAND_START_KHZ, 0);
+                notifyQs6Band(0);
                 mActivity.mCurrentBand = 0;
                 mActivity.refreshPresetButtons();
                 return;
@@ -788,6 +812,7 @@ public class ScanManager {
     }
 
     private boolean isAlreadyAccepted(int freqKhz) {
+        if (mCarriedFreqKhz > 0 && Math.abs(mCarriedFreqKhz - freqKhz) < TOLERANCE_KHZ) return true;
         for (StationAdapter.ScannedStation s : mCapturedList) {
             if (Math.abs(s.frequency - freqKhz) < TOLERANCE_KHZ) return true;
         }
@@ -797,6 +822,27 @@ public class ScanManager {
     private boolean isStrongEnough(int rssi, int snr) {
         int min = DevAutoscanToggleHelper.getAutoScanSignalThreshold(mActivity);
         return (rssi >= min) || (snr >= min);
+    }
+
+    /**
+     * NWD no da nivel de señal y el RDS puede tardar más que la parada (en el HU, 22 s en una emisora
+     * fuerte sin PS). Vale como emisora que el seek del MCU se haya quedado ahí y que tenga piloto estéreo.
+     */
+    private boolean isQs6StationWithPilot(Pending p) {
+        if (!mSlowSeekAutoScan || mActivity == null || !(mActivity.mEngine instanceof QS6Engine)) return false;
+        final QS6Engine e = (QS6Engine) mActivity.mEngine;
+        return p.freqKhz == mLastScanFreq && p.freqKhz == e.getCurrentFreq()
+                && !e.isScanning() && e.isStereoPilotReported() && e.isStereo();
+    }
+
+    /**
+     * {@link QS6Engine#tuneWithBand} no avisa del cambio de banda; sin esto el estado compartido sigue en
+     * la anterior y devuelve {@code mCurrentBand} a ella en cada cambio de frecuencia.
+     */
+    private void notifyQs6Band(int band) {
+        if (mActivity.mEngineCallbackCoordinator != null) {
+            mActivity.mEngineCallbackCoordinator.onBandChanged(band);
+        }
     }
 
     private void validatePending(Pending p) {
@@ -827,7 +873,7 @@ public class ScanManager {
             return;
         }
 
-        if (isStrongEnough(p.rssi, p.snr)) {
+        if (isStrongEnough(p.rssi, p.snr) || isQs6StationWithPilot(p)) {
             acceptStation(p.freqKhz, rdsWaitingLabel());
             p.accepted = true;
         } else {
@@ -894,6 +940,7 @@ public class ScanManager {
         StationAdapter.ScannedStation st = new StationAdapter.ScannedStation(freqKhz);
         if (name != null && !name.trim().isEmpty()) st.name = name;
         mCapturedList.add(st);
+        android.util.Log.d("ScanManager", "AutoScan: acepta " + freqKhz + " (" + name + ") slot=" + mNextAutoPresetSlot);
         if (mStationAdapter != null) mStationAdapter.notifyItemInserted(mCapturedList.size() - 1);
 
         // Auto-guardado inmediato (con hold) a presets 1-18 mientras escanea.
@@ -906,7 +953,12 @@ public class ScanManager {
                 mNextAutoPresetSlot++;
                 final int saveSession = mAutoScanSessionId;
                 final long holdMs = mSlowSeekAutoScan ? AUTOSAVE_HOLD_AUTOSCAN_MS : AUTOSAVE_HOLD_MS;
-                mMainHandler.postDelayed(() -> autoSaveToPreset(slot, freqKhz, saveSession), holdMs);
+                if (mCapturedList.size() >= MAX_RESULTS) {
+                    // La última de la banda: guardar ya, antes de pasar a la siguiente o terminar.
+                    autoSaveToPreset(slot, freqKhz, saveSession);
+                } else {
+                    mMainHandler.postDelayed(() -> autoSaveToPreset(slot, freqKhz, saveSession), holdMs);
+                }
             }
         }
 
