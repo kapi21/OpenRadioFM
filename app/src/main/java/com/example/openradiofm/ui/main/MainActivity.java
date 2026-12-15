@@ -2930,6 +2930,7 @@ public class MainActivity extends AppCompatActivity implements RadioUiHost {
      * Botón PowerOff de la UI: ramifica por motor.
      * <ul>
      *   <li>MTK8259/8667: quit real ({@code CloseRadioCh} + {@code EnterMode(0)}), confirmado por Csaba.</li>
+     *   <li>NWD/QS6: cierre real ({@link #powerOffNwd()}).</li>
      *   <li>Resto (p. ej. K706): modo B — minimizar manteniendo control multimedia.</li>
      * </ul>
      */
@@ -2939,10 +2940,42 @@ public class MainActivity extends AppCompatActivity implements RadioUiHost {
                 powerOffTopway8667();
                 return;
             }
+            if (mEngine instanceof com.example.openradiofm.data.source.QS6Engine) {
+                powerOffNwd();
+                return;
+            }
         } catch (Exception e) {
             Log.w("MainActivity", "handlePowerOffButton: engine check failed, fallback minimize", e);
         }
         minimizeToHomeKeepingMediaControl();
+    }
+
+    /**
+     * NWD: el sonido lo da el equipo mientras la fuente sea la radio, así que minimizar con la sesión
+     * en PLAYING la dejaba sonando. Soltar la fuente, parar el servicio y cerrar la tarea; al reabrir
+     * es un arranque en frío y vuelve a sonar sola.
+     */
+    private void powerOffNwd() {
+        Log.i("MainActivity", "PowerOff NWD: soltar fuente, parar servicio y cerrar");
+        try { prepareForPowerOff(); } catch (Exception ignored) {}
+        try {
+            if (mOnlineStreamManager != null) mOnlineStreamManager.stopForPowerOff();
+        } catch (Exception ignored) {}
+        try {
+            com.example.openradiofm.service.RadioMediaService.shutdownForNwd(getApplicationContext());
+        } catch (Exception e) {
+            Log.w("MainActivity", "PowerOff NWD: parar servicio falló", e);
+        }
+        try {
+            if (mEngine != null) mEngine.release();
+        } catch (Exception e) {
+            Log.e("MainActivity", "PowerOff NWD: release falló", e);
+        }
+        try {
+            finishAndRemoveTask();
+        } catch (Exception e) {
+            try { finish(); } catch (Exception ignored) {}
+        }
     }
 
     /**

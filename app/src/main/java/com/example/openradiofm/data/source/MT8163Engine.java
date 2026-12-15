@@ -60,10 +60,11 @@ public class MT8163Engine implements RadioEngine {
 
     /**
      * v6: única forma de saber si MT8163 va en modo directo (fmradio + puente de audio, sin com.hcn.autoradio).
-     * Activado por defecto; se desactiva solo si el usuario lo apaga o el HU no tiene {@code fmradio}.
+     * Activado por defecto en chips MT8163; se desactiva solo si el usuario lo apaga o el HU no tiene
+     * {@code fmradio}. En otros chips (Junsun V7 / MT8768…) nunca: van por com.hcn.autoradio, como en la 5.8.
      */
     public static boolean isDirectModeEnabled(android.content.SharedPreferences prefs) {
-        if (sDirectUnavailable) return false;
+        if (sDirectUnavailable || !isDirectModeSupportedChip()) return false;
         try {
             return prefs == null || prefs.getBoolean(PREF_MCU_DIRECT, true);
         } catch (Exception e) {
@@ -72,8 +73,36 @@ public class MT8163Engine implements RadioEngine {
     }
 
     public static boolean isDirectModeEnabled(Context context) {
-        if (context == null) return !sDirectUnavailable;
+        if (context == null) return !sDirectUnavailable && isDirectModeSupportedChip();
         return isDirectModeEnabled(context.getSharedPreferences("RadioPresets", Context.MODE_PRIVATE));
+    }
+
+    private static volatile Boolean sDirectSupportedChip;
+
+    /**
+     * El modo directo (códigos de fmradio y fuente de audio 1998) solo está verificado en MT8163. Si el chip no se
+     * reconoce se responde false: el modo com.hcn.autoradio es el seguro.
+     */
+    public static boolean isDirectModeSupportedChip() {
+        Boolean cached = sDirectSupportedChip;
+        if (cached != null) return cached;
+        String chip = android.os.Build.HARDWARE + "|" + android.os.Build.BOARD
+                + "|" + systemProperty("ro.board.platform")
+                + "|" + systemProperty("ro.mediatek.platform")
+                + "|" + systemProperty("ro.vendor.mediatek.platform");
+        boolean ok = chip.toLowerCase(java.util.Locale.US).contains("8163");
+        sDirectSupportedChip = ok;
+        Log.i(TAG, "Chip [" + chip + "]: modo directo " + (ok ? "permitido" : "no permitido (com.hcn.autoradio)"));
+        return ok;
+    }
+
+    private static String systemProperty(String key) {
+        try {
+            Object v = Class.forName("android.os.SystemProperties").getMethod("get", String.class).invoke(null, key);
+            return v != null ? v.toString() : "";
+        } catch (Throwable t) {
+            return "";
+        }
     }
 
     /** true si el modo directo está pedido y el HU publica fmradio (comprobación sin crear el motor). */

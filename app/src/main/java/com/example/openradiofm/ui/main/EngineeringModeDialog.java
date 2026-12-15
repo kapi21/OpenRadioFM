@@ -171,7 +171,9 @@ public class EngineeringModeDialog extends Dialog {
             boolean enabled = false;
             try { enabled = mPrefs.getBoolean("pref_mt8163_mcu_direct", true); } // v6: por defecto ON
             catch (Exception ignored) {}
-            swMt8163McuDirect.setChecked(enabled);
+            boolean chipOk = com.example.openradiofm.data.source.MT8163Engine.isDirectModeSupportedChip();
+            swMt8163McuDirect.setChecked(enabled && chipOk);
+            swMt8163McuDirect.setEnabled(chipOk); // Junsun V7 / MT8768 y otros: siempre com.hcn.autoradio
             swMt8163McuDirect.setOnCheckedChangeListener((btn, checked) -> {
                 try { mPrefs.edit().putBoolean("pref_mt8163_mcu_direct", checked).apply(); } catch (Exception ignored) {}
                 logEvent("DEV", "pref_mt8163_mcu_direct=" + checked);

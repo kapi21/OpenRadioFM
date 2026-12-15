@@ -307,6 +307,7 @@ public class RadioMediaService extends MediaBrowserServiceCompat {
     @Override
     public void onCreate() {
         super.onCreate();
+        sInstance = this;
         mNotificationManager = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         createNotificationChannel();
 
@@ -631,6 +632,9 @@ public class RadioMediaService extends MediaBrowserServiceCompat {
             // Fallback: al menos publicar notificación
             ensureNotificationVisible();
         }
+
+        // Tras un cierre en NWD el servicio puede seguir vivo (enlazado por un launcher) con la sesión inactiva.
+        if (mMediaSession != null && !mMediaSession.isActive()) mMediaSession.setActive(true);
 
         // Motor antes que MEDIA_BUTTON: si el volante dispara skip en el mismo
         // onStartCommand, el engine ya debe existir o la cola cold-start debe poder vaciarse.
@@ -2995,8 +2999,75 @@ public class RadioMediaService extends MediaBrowserServiceCompat {
         }
     }
 
+    // ------------------------------------------------------------
+    // NWD: cierre de la app (botón apagar o quitarla de recientes)
+    // ------------------------------------------------------------
+    private static volatile RadioMediaService sInstance;
+
+    /** Botón de apagar en NWD. Llamar en el hilo principal. */
+    public static void shutdownForNwd(Context context) {
+        final RadioMediaService s = sInstance;
+        if (s != null) s.shutdownNwd("apagar");
+        else context.stopService(new Intent(context, RadioMediaService.class));
+    }
+
+    /** Quitar la app de recientes. Solo en NWD cierra la radio; en el resto sigue como estaba. */
+    @Override
+    public void onTaskRemoved(Intent rootIntent) {
+        super.onTaskRemoved(rootIntent);
+        if (mEngine instanceof com.example.openradiofm.data.source.QS6Engine
+                || RadioServiceController.peekSharedLocalEngine()
+                        instanceof com.example.openradiofm.data.source.QS6Engine) {
+            com.example.openradiofm.services.FactoryRadioHijackerService.markPowerOffForHijack(this);
+            shutdownNwd("recientes");
+        }
+    }
+
+    /**
+     * Suelta la radio y para el servicio. No basta con stopSelf(): si un launcher está enlazado al
+     * MediaBrowserService, el servicio sigue vivo, así que aquí se deja sin motor, sesión ni teclas
+     * (onStartCommand y onEngineReady los recuperan al reabrir).
+     */
+    private void shutdownNwd(String why) {
+        Log.i(TAG, "Cierre NWD (" + why + ")");
+        mMainHandler.removeCallbacksAndMessages(null);
+        mNwdPendingPresetFreq = 0;
+        unregisterQs6NwdKeyBridgeIfNeeded();
+        synchronized (mCommandLock) {
+            mPendingPlay = false;
+            mPendingPause = false;
+            mPendingTuneFreqKhz = -1;
+            mPendingSkip = 0;
+        }
+        mIsPlaying = false;
+        mUserPaused = false;
+        try {
+            final RadioEngine shared = RadioServiceController.peekSharedLocalEngine();
+            if (shared instanceof com.example.openradiofm.data.source.QS6Engine) shared.release();
+            if (mEngine != null) mEngine.release();
+        } catch (Exception e) {
+            Log.w(TAG, "Cierre NWD: release del motor falló", e);
+        }
+        mEngine = null;
+        mPlaybackManager = null;
+        mSessionController = null;
+        mEngineInitStarted.set(false);
+        abandonQs6ServiceAudioFocus();
+        try {
+            mStateBuilder.setState(PlaybackStateCompat.STATE_STOPPED, 0L, 0f);
+            mMediaSession.setPlaybackState(mStateBuilder.build());
+            mMediaSession.setActive(false);
+        } catch (Exception ignored) {}
+        try {
+            stopForeground(true);
+            mNotificationManager.cancel(NOTIFICATION_ID);
+        } catch (Exception ignored) {}
+        stopSelf();
+    }
+
     @Override
     public void onDestroy() {
+        if (sInstance == this) sInstance = null;
         unregisterK706UtilEventKeyBridgeIfNeeded();
         unregisterQs6NwdKeyBridgeIfNeeded();
         mMainHandler.removeCallbacks(mNwdApplyPendingPreset);

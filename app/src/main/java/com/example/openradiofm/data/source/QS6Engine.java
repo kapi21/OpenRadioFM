@@ -357,6 +357,8 @@ public class QS6Engine implements RadioEngine {
 
     @Override
     public void release() {
+        // Lo llaman la Activity y el servicio: la segunda vez (ya reabierta la app) callaría la radio nueva.
+        if (mReleased) return;
         closeDevice(); // Asegurar cierre de audio antes de desconectar AIDL
         mReleased = true;
         // Cancelar warmup rebind (2,2 s) y requestPlayAudio diferido (450 ms): si no, podían
@@ -375,6 +377,22 @@ public class QS6Engine implements RadioEngine {
         }
         mCallback = null;
         RadioServiceController.clearSharedLocalEngineIfSame(this);
+        mMainHandler.postDelayed(this::verifySourceReleased, 800L);
+        mMainHandler.postDelayed(this::verifySourceReleased, 1800L);
+    }
+
+    /** La fuente es la radio, o se acaba de pedir y el kernel aún no la ha escrito. */
+    private boolean ownsRadioSource() {
+        return isRadioSourceSelected() || (mLastRequestPlayAudioWallMs > 0L
+                && android.os.SystemClock.elapsedRealtime() - mLastRequestPlayAudioWallMs < 2000L);
+    }
+
+    /** Tras cerrar: si el equipo sigue en radio y no se ha reabierto la app, soltar la fuente otra vez. */
+    private void verifySourceReleased() {
+        if (RadioServiceController.peekSharedLocalEngine() != null) return;
+        final int src = readMcuSource();
+        Log.i(TAG, "Cierre: fuente = " + src);
+        if (src == SOURCE_RADIO) switchToAndroidAudio();
     }
 
     // =============================================================================================
@@ -799,6 +817,7 @@ public class QS6Engine implements RadioEngine {
 
     @Override
     public boolean requestPlayAudio() {
+        if (mReleased) return false; // motor cerrado: no volver a encender la radio
         Log.d(TAG, "QS6: requestPlayAudio -> SOURCE_RADIO (" + SOURCE_RADIO + ")");
         // Antes del anti-spam: aunque se suprima el broadcast, la intención es que la radio suene.
         mAudioReleased = false;
@@ -1177,12 +1196,14 @@ public class QS6Engine implements RadioEngine {
     public void closeDevice() {
         Log.d(TAG, "QS6: closeDevice -> Liberando recursos de audio");
         try {
-            // 1. Apagar audio en MCU
-            switchToAndroidAudio();
+            // 1. Apagar audio en MCU (si ya suena otra fuente, p. ej. Bluetooth, no tocarla)
+            final boolean owns = ownsRadioSource();
+            if (owns) switchToAndroidAudio();
             
             // 2. Mandar señal de salida ARM (RE §B.5)
             mContext.sendBroadcast(new Intent(ACTION_EXIT_ARM_FM_RAIDO));
-            
+            if (!owns) return;
+
             // 3. Notificar salida de App a través de SourceManager
             Intent intentApp = new Intent(ACTION_APP_IN_OUT);
             intentApp.putExtra("extra_app_id", APP_ID_RADIO);
