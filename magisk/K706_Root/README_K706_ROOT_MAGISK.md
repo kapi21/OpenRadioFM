@@ -50,7 +50,7 @@ Tras el flash, Magisk 27 puede dejar archivos primero en `/data/adb/modules_upda
 ## Verificación (ADB)
 
 ```sh
-adb connect 192.168.1.98:9876
+adb connect <IP_DEL_EQUIPO>:<PUERTO>
 adb shell su -c "pm path com.android.fmradio.ext"
 adb shell su -c "ls -la /data/adb/modules/openradiofm_k706_root/"
 adb shell su -c "wc -c /data/adb/modules/openradiofm_k706_root/service.sh"

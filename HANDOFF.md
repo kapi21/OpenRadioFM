@@ -42,7 +42,7 @@ _Última sesión: 2026-12-15 — **6.0 publicada** (GPL-3.0), web con estética 
   confirmar** (por probar: abrir la radio original una vez, reiniciar y elegir el launcher oficial). No usar `force-stop` más.
 - **Decisión de Jaime:** que los usuarios no se líen → no pedirles que desactiven la radio original.
 - `pm enable`/`disable` tarda en guardarse: esperar ~20 s antes de reiniciar o se pierde.
-- IP del equipo: alterna entre `192.168.1.139` y `.166` (puerto 5555, serie `1a2bafeb`).
+- IP del equipo (adb wifi, puerto 5555): cambia entre sesiones; mirarla en el propio equipo (datos concretos en notas locales).
 - Memorias de antes del AutoScan: `/sdcard/RadioLogos/favoritos_20261215_084433.fav` (18 de FM1);
   cargadas de nuevo a las 10:57, así que las del AutoScan ya no están.
 - **Sin probar:** sonido y arranque en frío completos sin la OEM; sonido en AM (la OEM avisa al DSP `ak7604`, nosotros no); cuadro;
@@ -127,7 +127,7 @@ _Última sesión: 2026-12-15 — **6.0 publicada** (GPL-3.0), web con estética 
 
 ## NWD (QS6 G5) directo al MCU — 2026-12-14 (rama `v6`)
 - **APK de ese día (la actual es la alpha17):** `6.0-alpha14-nwdsrc` (versionCode 70) en `_RELEASES/`, probada en el HU NWD (G5 «bengal»,
-  Android 13, adb wifi `192.168.1.139`; el puerto cambia cada vez: Opciones de desarrollador → Depuración inalámbrica;
+  Android 13, adb wifi (IP en notas locales); el puerto cambia cada vez: Opciones de desarrollador → Depuración inalámbrica;
   la conexión se cae a menudo). Lleva también todo lo de MT8163 (alpha9). Probado: seek sin abrir el buscador, nombres
   correctos, sonido continuo, llamada, marcha atrás, arranque en frío; sin cierres en `logcat -b crash`.
 - **Órdenes** por `com.nwd.kernel` (`IKernelFeature.request`, tramas `F0 len 03 dt 00 … CS`). **Estado** también directo:
@@ -183,7 +183,7 @@ _Última sesión: 2026-12-15 — **6.0 publicada** (GPL-3.0), web con estética 
   `..\02_DISPOSITIVOS\Mt8163_RE\framework_2026-12-13\`.
 - Herramientas: compilar con PowerShell `.\gradlew.bat assembleRelease` (desde Bash falla por la «@» de la
   ruta). Segunda opinión: `agy -p "…"` y `cursor-agent -p "…" --trust --mode ask` (solo lectura). HU por adb
-  wifi `192.168.1.184:5555` (adb en `..\03_HERRAMIENTAS_Y_RECURSOS\tools\platform-tools\`; lento, ~60 KB/s).
+  wifi, puerto 5555 (adb en `..\03_HERRAMIENTAS_Y_RECURSOS\tools\platform-tools\`; lento, ~60 KB/s).
 
 Workspace `K706_RE`: RE/firmware de autoradios Android. Trabajo activo: **OpenRadioFM**. Mapa de carpetas: `INDICE.md` (aquí y en `K706_RE\`).
 Otros handoffs (no activos): `..\02_DISPOSITIVOS\Junsun V9 Plus\README_SPD_HANDOFF.md`, `HANDOFF_K706_ROOT.md` y `_ARCHIVO/handoffs-historicos/` (solo en local, fuera de git desde 14-dic), `_DOCS/` (histórico).
