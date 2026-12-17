@@ -1,6 +1,22 @@
 # HANDOFF — OpenRadioFM (único handoff activo)
 
-_Última sesión: 2026-12-15 — **6.0 publicada** (GPL-3.0), web con estética Dial y textos al día_
+_Última sesión: 2026-12-17 — auditoría del K706 y **6.0.1-alpha2** para el usuario de las luces (sin resultados todavía)_
+
+## Hecho reciente (2026-12-17 — motor K706, 6.0.1-alpha2)
+- **Código SIN commit** en `main` (6 ficheros modificados + `K706Frames.java` + `K706FramesTest.java`): a la espera de la prueba en coche y del visto bueno de Jaime. No descartar el árbol.
+- **APK:** `_RELEASES/OpenRadioFM - v6.0.1-alpha2-k706-TEST.apk` (versionCode 76, MD5 `edbf733c…`, misma firma que la 6.0), con copia y guía `PRUEBAS_alpha2.txt` en `..\02_DISPOSITIVOS\K706_test\`. Mensaje para el usuario redactado el 17-dic. La alpha1 (solo luces) queda sustituida.
+- **Origen:** a un usuario de K706 el modo noche por luces le iba al revés. En la radio original `0x22` = 00 encendidas / 01 apagadas → `pref_hw_lights_invert` pasa a **true** por defecto.
+- **También cambia:** tras una llamada, un GAIN de foco o desconectar el Bluetooth, la FM solo vuelve si sonaba; `closeDevice()` quita el `IMcuListener`; el vigilante MCU se rearma tras «PowerOff»; reconexión a `mcu_service` (2 s, 60 intentos); `0x23` es freno de mano (antes, marcha atrás) y la marcha atrás va por `com.qf.action.BACKCAR_START/STOP`; `0x41` es CAN, no señal; PS/RT con UTF-8 válido o `RdsEbuCharset`; interruptores de ingeniería con las claves reales.
+- **Comprobado:** `assembleRelease` OK y 7 pruebas en PC (incluidas tramas reales). **Nada probado en un K706.**
+- **Informe:** `INFORMES/AUDITORIA_K706.md` (fuera de git), con prioridades y líneas de antes de los cambios. Sintonía, RDS, canal y mute ya no dependen de la radio original; queda el botón RADIO.
+- **Registro:** etiquetas `K706_CAR`, `K706_CALL`, `K706_BT`, `K706_MCU`, `K706_CHAN` (BÁSICO) y `K706_RDS` (MEDIO). Se activa en ingeniería (pulsación larga en GPS).
+
+### Próximos pasos K706
+1. Leer la respuesta y el `.log` del usuario. Luces: `0x22 raw=`. FM muda: `K706_CHAN`, `K706_CALL` y `K706_BT`.
+2. Si va bien: commit de los cambios con el visto bueno de Jaime.
+3. Cortes de audio (**no arreglados**): en los registros de abril, pedir el foco hace que el sistema ponga el canal 4 y luego forzamos el 2. Comparar `canalAntes`/`canalDespues` antes de tocarlo.
+4. Aparte: región fija en Europa (la original lee `persist.sys.radio_area`), redondeo a 100 kHz (parece a propósito), deslizador de sensibilidad sin efecto, botón RADIO, código Broadcom/QF muerto.
+- No tocar el PTY: el byte 2 es el correcto según tramas reales, aunque la original lea el 1.
 
 ## NWD: al cerrar la app se calla la radio — 2026-12-15 (alpha17 probada OK por Jaime, commiteada)
 - **APK:** `_RELEASES/OpenRadioFM - v6.0-alpha17-TEST.apk` y en `H:\` (MD5 `503460d1…`, versionCode 73). Incluye también lo del V7.
@@ -93,7 +109,7 @@ _Última sesión: 2026-12-15 — **6.0 publicada** (GPL-3.0), web con estética 
 2. Confirmar GPL-3.0 con el colaborador del V7.
 3. Próxima actualización (6.0.1): quitar agradecimientos de la app; cadenas nuevas (STREAM, buscador) solo están en es/en. Añadir en «Acerca de» una línea con la licencia (GPL-3.0) y el enlace al código: el APK 6.0 no lleva ningún aviso de licencia dentro.
 4. Publicar el mensaje en el grupo de Telegram de Radios Android (borrador hecho en la sesión).
-5. Recomendable: pasar la build a los testers de K706 y MTK8259_8667 (siguen sin probar K706, SPD, Jancar, FYT, MTK8259_8667 y V7).
+5. K706: alpha2 preparada para un tester (arriba). Recomendable pasar la build al de MTK8259_8667 (siguen sin probar K706, SPD, Jancar, FYT, MTK8259_8667 y V7).
 7. Issue de un desarrollador (BRAXIII) sobre RDS en RK3326/RK01: respuesta redactada en la sesión (clase oculta `android.radio.RadioPlayer` + callback HCN, sin probar en RK01); publicarla si no se ha hecho. Historial con APKs antiguos: se deja (reescribirlo rompería tags y hashes).
 6. Revisión del repo (15-dic): pendiente sustituir la fuente propietaria `Formula1-Bold_web_0.ttf` del editor web (`docs/editor/`) por una libre y confirmar la licencia de `DS-DIGI.TTF`. IPs y serie ya quitados.
 **Puede esperar:** emisoras en mono en el AutoScan; botones recortados en «Editar nombre de emisora»; nombres RDS a medias
@@ -120,7 +136,7 @@ _Última sesión: 2026-12-15 — **6.0 publicada** (GPL-3.0), web con estética 
   y un instante del 87,5 OEM. Decidido dejarlo así (FM2: arreglo nuevo arriba, sin probar).
 - **Motores sin HU** (según firmware descompilado; sin probar): SPD, Jancar, FYT y K706. Pendientes que
   necesitan equipo o issues: doble camino tune/seek de Jancar (se mantiene a propósito), mute de TS/MTK8259
-  (`Mute()` siempre silencia), canal SYU de FYT, charset RDS de K706, vigilante MCU de K706.
+  (`Mute()` siempre silencia), canal SYU de FYT. (Charset RDS y vigilante del K706: en la 6.0.1-alpha2, sin probar.)
 - **MT8163 volante:** sin cambios. Ya lo recibe la MediaSession; posible `McuManager.setOnEventListener`
   (sin permiso en el framework volcado) para diagnóstico cuando haya un usuario con mandos.
 - Pendiente de la revisión: R8 (reglas `-keep` en el informe), código muerto, clase base de motores,
@@ -223,12 +239,12 @@ Otros handoffs (no activos): `..\02_DISPOSITIVOS\Junsun V9 Plus\README_SPD_HANDO
 
 ### Pendiente (próxima sesión)
 1. Feedback HW con APK **5.8** (MT8163, MTK8259_8667, K706, NWD).
-2. Si luces K706 OK con switch → valorar inversión por defecto.
+2. Luces K706: invertidas por defecto en la 6.0.1-alpha2, falta confirmarlo en coche.
 3. Vigilar anti-rebote NWD (`poll settings: ignorando freq`).
 4. Fuera de alcance: Magisk K706 root, Z-Link/AA, BT/HFP.
 
 ### Árbol de decisión feedback
-- Luis / luces: OK → invertir por defecto; NO → logcat `MCU[0x22]`.
+- Luces K706: si sigue al revés → `0x22 raw=` en el registro y el interruptor INVERT_LIGHTS_SIGNAL.
 - Csaba NO OK → `MTK8259_8667Engine` / `MTK8259_8667RM` / `RadioServiceController`.
 - MT8163 NO OK → `PlaybackManager MT8163Engine StatusRefreshCoordinator MainActivity`.
 
@@ -239,7 +255,7 @@ Otros handoffs (no activos): `..\02_DISPOSITIVOS\Junsun V9 Plus\README_SPD_HANDO
 - Créditos About en `main` pero **APK de release sin ese delta** (aceptado).
 - PowerOff: MTK8259_8667 = CloseRadioCh+EnterMode(0); K706 = minimizar+SetChannel(4); MT8163 = mute MCU `muteForPowerOff`;
   NWD = cierre real (`powerOffNwd`).
-- Luces K706: `pref_hw_lights_invert` OFF por defecto.
+- Luces K706: `pref_hw_lights_invert` ON por defecto desde la 6.0.1-alpha1 (en la 6.0 publicada sigue OFF).
 
 ## Binarios
 | APK | Ruta |

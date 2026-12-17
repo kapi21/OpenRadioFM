@@ -2,6 +2,12 @@
 
 Qué se hizo cada día, lo más reciente arriba. Estado actual y pendientes: `HANDOFF.md`.
 
+## 2026-12-17
+- K706: a un usuario el modo noche por luces le iba al revés; la radio original lo lee al contrario que nosotros. Corregido en la 6.0.1-alpha1.
+- Auditoría del motor K706 contra la radio original y registros reales de abril (`INFORMES/AUDITORIA_K706.md`): ya no depende de ella para sintonizar; fallos en llamadas, cierre, reconexión y datos del coche.
+- 6.0.1-alpha2 con esos arreglos, guía de pruebas y mensaje para el usuario. Compila y pasan 7 pruebas en PC; sin probar en coche y sin commit.
+- Decidido dejar fuera los cortes de audio por el foco hasta tener su registro, y los pasos de 50 kHz y la región.
+
 ## 2026-12-15 (tarde — publicación de la 6.0)
 - alpha17 probada en el coche (NWD, launcher en blanco solucionado, MT8163 reprobado): commit `9c6e6141`, versión 6.0 (versionCode 74) `160e418e`.
 - CHANGELOG, README y web de la 6.0 en 8 idiomas; Antigravity revisó las traducciones. Web con icono y estética Dial, favicon y dispositivos compatibles (`b4b987e6`).
