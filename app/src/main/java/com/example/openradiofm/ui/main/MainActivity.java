@@ -1137,8 +1137,9 @@ public class MainActivity extends AppCompatActivity implements RadioUiHost {
             }
 
             // Si el motor no se ha inicializado todavía (ej: K706), lo hacemos aquí.
-            // MT8163: init() ya se llamó en onServiceConnected antes de onEngineReady; getCurrentFreq()
-            // sigue en 0 hasta el primer tune — repetir init duplicaba bind HCN + HiddenRadioPlayer (log 2×).
+            // MT8163: init() ya se llamó en onServiceConnected antes de onEngineReady — repetir init
+            // duplicaba bind HCN + HiddenRadioPlayer (log 2×). Ojo: en modo directo (v6) getCurrentFreq()
+            // ya devuelve 87500 del chip tras el encendido, por eso MT8163 compara con pref_last_freq abajo.
             if (mEngine.getCurrentFreq() <= 0
                     && !(mEngine instanceof com.example.openradiofm.data.source.MT8163Engine)) {
                 mEngine.init(MainActivity.this);
@@ -1159,7 +1160,7 @@ public class MainActivity extends AppCompatActivity implements RadioUiHost {
                     if (mEngine.getCurrentFreq() <= 0) {
                         tuneToLast = true;
                     } else if ((mMode == FmMode.FM_QS6 || mMode == FmMode.FM_K706
-                            || mMode == FmMode.FM_JANCAR_IVI) && !mIsRecreating) {
+                            || mMode == FmMode.FM_JANCAR_IVI || mMode == FmMode.FM_MT8163) && !mIsRecreating) {
                         try {
                             if (mEngine.getCurrentFreq() != mLastFreq) {
                                 tuneToLast = true;
@@ -1178,7 +1179,7 @@ public class MainActivity extends AppCompatActivity implements RadioUiHost {
                         // QS6/K706: el stack OEM o el MCU pueden reimponer 87.5/87.6 justo tras el init.
                         // Reforzamos la sinton├¡a a la ├║ltima guardada una vez pasa la r├ífaga de callbacks iniciales.
                         if (mMode == FmMode.FM_QS6 || mMode == FmMode.FM_K706
-                                || mMode == FmMode.FM_JANCAR_IVI) {
+                                || mMode == FmMode.FM_JANCAR_IVI || mMode == FmMode.FM_MT8163) {
                             final int targetFreq = mLastFreq;
                             final int targetBand = mLastBand;
                             mMainHandler.postDelayed(() -> {

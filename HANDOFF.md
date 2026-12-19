@@ -1,6 +1,14 @@
 # HANDOFF — OpenRadioFM (único handoff activo)
 
-_Última sesión: 2026-12-17 — auditoría del K706 y **6.0.1-alpha2** para el usuario de las luces (sin resultados todavía)_
+_Última sesión: 2026-12-19 — **6.0.1-alpha3**: MT8163 vuelve a la última emisora al arrancar (probado por Jaime); K706: luces y modo noche confirmados por el usuario_
+
+## Hecho reciente (2026-12-19 — MT8163 arrancaba en 87.5, 6.0.1-alpha3)
+- **Síntoma:** en el MT8163 cada arranque salía 87.5 y no la última emisora. **Arreglado y probado en el coche por Jaime.**
+- **Causa:** en modo directo (v6) `fmradio.getFreq()` ya da 87500 tras el encendido, y `postInitAction` (`MainActivity`) solo sintonizaba `pref_last_freq` si `getCurrentFreq() <= 0` o en QS6/K706/Jancar. Mismo fallo que el de K706/QS6 de la 5.0.6, nunca aplicado a MT8163.
+- **Cambio:** `FM_MT8163` entra en la comparación con `pref_last_freq`, en el refuerzo a 1,4 s y en la re-sintonía de la guarda de 6 s (`FrequencyChangeCoordinator`). **No** entra en la guarda «Bootstrap persist» de 87.5/87.6: bloquearía guardar RockFM 87.6 llegando por seek/volante/presintonía (el chip MT8163 arranca siempre en 87500).
+- **APK:** `_RELEASES/OpenRadioFM - v6.0.1-alpha3-TEST.apk` (versionCode 77, MD5 `02038F45…`, firma debug de siempre). Incluye también todo lo de la alpha2 de K706.
+- **K706 (alpha2):** el usuario confirma luces automáticas y modo noche; faltan llamadas, Bluetooth, cierre y reconexión.
+- Pendiente K706: la guarda «Bootstrap persist» impide guardar un 87.6 real alcanzado por seek/volante (solo `gotoFreq` marca `userRequestedFreqKhz`).
 
 ## Hecho reciente (2026-12-17 — motor K706, 6.0.1-alpha2)
 - **Código SIN commit** en `main` (6 ficheros modificados + `K706Frames.java` + `K706FramesTest.java`): a la espera de la prueba en coche y del visto bueno de Jaime. No descartar el árbol.

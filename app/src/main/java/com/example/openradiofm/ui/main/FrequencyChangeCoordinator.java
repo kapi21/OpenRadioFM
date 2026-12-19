@@ -73,7 +73,8 @@ public final class FrequencyChangeCoordinator {
                 Log.d(TAG, "Startup guard: suppress persist for bootstrap freq " + freq
                         + " (saved=" + g.startupSavedFreqKhz + ")");
                 if ((mHost.getFmMode() == MainActivity.FmMode.FM_QS6 || mHost.getFmMode() == MainActivity.FmMode.FM_K706
-                        || mHost.getFmMode() == MainActivity.FmMode.FM_JANCAR_IVI)
+                        || mHost.getFmMode() == MainActivity.FmMode.FM_JANCAR_IVI
+                        || mHost.getFmMode() == MainActivity.FmMode.FM_MT8163)
                         && mHost.getRadioEngine() != null && g.startupRetuneAttempts < 3) {
                     final int targetFreq = g.startupSavedFreqKhz;
                     final int targetBand = mHost.getLastStoredBand();
@@ -107,6 +108,8 @@ public final class FrequencyChangeCoordinator {
 
         if ((mHost.getFmMode() == MainActivity.FmMode.FM_QS6 || mHost.getFmMode() == MainActivity.FmMode.FM_K706
                 || mHost.getFmMode() == MainActivity.FmMode.FM_JANCAR_IVI) && (freq == 87500 || freq == 87600)) {
+            // MT8163 no entra aquí a propósito: su chip arranca siempre en 87500 y ya lo cubre la guarda
+            // de 6 s de arriba. Esta bloquearía guardar 87.5/87.6 reales (p. ej. RockFM 87.6) por seek/volante.
             boolean userRequestedRecently =
                     g.userRequestedFreqKhz == freq
                             && android.os.SystemClock.elapsedRealtime() <= g.userRequestedFreqUntilMs;
