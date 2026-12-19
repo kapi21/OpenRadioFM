@@ -1,6 +1,15 @@
 # HANDOFF — OpenRadioFM (único handoff activo)
 
-_Última sesión: 2026-12-19 — **6.0.1-alpha3**: MT8163 vuelve a la última emisora al arrancar (probado por Jaime); K706: luces y modo noche confirmados por el usuario_
+_Última sesión: 2026-12-19 — **6.0.1-alpha3**: MT8163 vuelve a la última emisora al arrancar (probado, commit `7dc2558d`); estudio de `com.syu.ms` (FYT); limpieza de ~11 GB de firmwares_
+
+## Hecho reciente (2026-12-19 — FYT: servicio `com.syu.ms` y limpieza de firmwares)
+- **Material por motor (sin K706/NWD/MT8163):** SPD ya es directo al MCU (códigos corregidos, sin probar); MTK8259_8667 y Jancar hablan con servicios del sistema (no dependen de la app OEM); FYT depende de la app OEM por intents; V7 sin firmware; 7862 sin motor.
+- **FYT:** Jaime consiguió `190000000_com.syu.ms.apk` (v2.23.0718.1700, **en claro**) → `..\02_DISPOSITIVOS\FYT Teyes\`, decompilada en `jadx_com.syu.ms\`. Detalle en `INFORMES/FYT_COM_SYU_MS.md`.
+  - Bind sin permisos ni comprobación de llamante: acción `com.syu.ms.toolkit` → `IRemoteToolkit.getRemoteModule(1)` (radio) → `IRemoteModule.cmd(id, int[], float[], String[])` / `register(IModuleCallback, code, 1)`. Cmd: 3/4 paso, 5/6 seek, 11 banda, 13 freq (centésimas de MHz), 25 powerOn, 32 mute. Updates: 1 freq, 5 PTY, 13 RT, 14 = nombre de **preset** (no PS), 21 estéreo.
+  - **Pega:** según `sys.fyt.radio_type` (`r0/f.java:230`): tipo 1 escribe tramas al MCU (`88 55 LEN XOR`); tipos 3/4 solo reenvían al canal 28 (probablemente `com.syu.radio`, que no tenemos). El Teyes de abril era **tipo 4** → sin la app OEM seguramente no haría nada.
+  - Siguiente: pedir `com.syu.radio` del mismo equipo (`pm path` + `adb pull`) o una app sonda que haga bind + `cmd(3)` y saque logcat `radio`.
+- **El «7862» es plataforma 6315** (la del Teyes de la sonda) e incluye `mcuall6315.bin` (firmware MCU): material FYT.
+- **Limpieza (borrado definitivo, aprobado por Jaime):** `7862/AllAppUpdateA12.zip` (idéntico al `.bin`), `7862/OneDrive_2026-03-23.zip` (ya descomprimido), `6315_1/_work/*.new.dat` (regenerables de los `.br`), `8667/extracted/{system_apps,system_full,vendor_full,product_apps}` (se sacan de los `.img`, que quedan) y las APKs de prueba 4.5.2/5.7.x del 8667. ~11 GB liberados.
 
 ## Hecho reciente (2026-12-19 — MT8163 arrancaba en 87.5, 6.0.1-alpha3)
 - **Síntoma:** en el MT8163 cada arranque salía 87.5 y no la última emisora. **Arreglado y probado en el coche por Jaime.**

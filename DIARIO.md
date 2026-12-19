@@ -2,6 +2,12 @@
 
 Qué se hizo cada día, lo más reciente arriba. Estado actual y pendientes: `HANDOFF.md`.
 
+## 2026-12-19
+- K706 alpha2: el usuario confirma luces automáticas y modo noche; falta el resto.
+- MT8163 arrancaba siempre en 87.5: en modo directo el chip ya da 87500 y no se restauraba la emisora guardada. Arreglado en la 6.0.1-alpha3 sin bloquear emisoras reales en 87.6; probado en el coche y commit `7dc2558d` (solo MT8163; lo de K706 sigue sin commit).
+- Inventario de material de los demás motores. Jaime consiguió `com.syu.ms` de FYT en claro: se puede usar sin permisos, pero en equipos con `radio_type` 4 seguramente depende de `com.syu.radio` (`INFORMES/FYT_COM_SYU_MS.md`).
+- Borrados ~11 GB de firmwares duplicados o regenerables (7862 y 8667) y las APKs de prueba antiguas del 8667.
+
 ## 2026-12-17
 - K706: a un usuario el modo noche por luces le iba al revés; la radio original lo lee al contrario que nosotros. Corregido en la 6.0.1-alpha1.
 - Auditoría del motor K706 contra la radio original y registros reales de abril (`INFORMES/AUDITORIA_K706.md`): ya no depende de ella para sintonizar; fallos en llamadas, cierre, reconexión y datos del coche.
