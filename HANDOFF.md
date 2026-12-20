@@ -1,6 +1,13 @@
 # HANDOFF — OpenRadioFM (único handoff activo)
 
-_Última sesión: 2026-12-19 — **6.0.1-alpha3**: MT8163 vuelve a la última emisora al arrancar (probado, commit `7dc2558d`); estudio de `com.syu.ms` (FYT); limpieza de ~11 GB de firmwares_
+_Última sesión: 2026-12-20 — **K706: resultados de la alpha2 y 6.0.1-alpha4** (llamadas por BT, FM que volvía sola; sin commit, esperando al tester); créditos de @cborgon y @Jose_Francisco; tareas 8-10 de la próxima release (modo online continuo, menú de opciones opción B, limpieza de layouts)_
+
+## Hecho reciente (2026-12-20 — K706: resultados de la alpha2 y 6.0.1-alpha4)
+- **Prueba en coche (tester @cborgon):** `..\PRUEBAS_alpha2 resultados.txt` + `..\radio_activity_20261220_092934.log`. Bien: luces, freno de mano (eléctrico), BT, cortes, nombres tras Power, tildes. Mal: 3 marcha atrás (su pantalla con CANBUS ni activa la cámara: aparcado), 4 **FM sonando durante la llamada**, 5 con otra app de música **entra la FM** al colgar, 10 no arranca sola al encender (**no es fallo: decisión de Jaime, la app se abre cuando la abre el usuario; no hacer autoarranque**).
+- **Causas (log):** el K706 no tiene SIM → la llamada va por BT y `TelephonyManager` siempre IDLE (ni una línea `K706_CALL`; la llamada sale como `LOSS_T VOICE_SESSION_AA_OR_TTS`). Tras cada `-2` el heartbeat recuperaba el foco a los 150 ms y relanzaba la FM; la app de llamadas lo quitaba a los ~4 s → ping-pong, y en los huecos sonaba la FM. Tras `LOSS` permanente `mUserWantsFmAudio` seguía true y el heartbeat metía la FM en cuanto `isMusicActive()` caía un instante.
+- **Arreglos (SIN commit, en `main` junto a lo de la alpha2):** (1) `K706CallModeTracker` + vigilante del modo de audio cada 500 ms (RINGTONE/IN_CALL/IN_COMMUNICATION) y rama `CALL_AUDIO_MODE` en LOSS_T; listener refactorizado en `onCallStarted/onCallEnded(origen)`. (2) `mFmYieldedToOtherApp`: tras `LOSS` la FM no vuelve sola (heartbeat, NAV, restauración al colgar) hasta Play/GAIN; al colgar solo se restaura si no hay otra música. (3) `K706VoiceHoldPolicy`: en LOSS_T de voz/llamada **no se abandona el foco** (para recibir GAIN al colgar) y el heartbeat espera 8 s; si la otra app lo vuelve a quitar <6 s tras recuperarlo, la espera sube a 30/60/120 s. TICK con `yielded=` y `hold=`.
+- **APK:** `_RELEASES/OpenRadioFM - v6.0.1-alpha4-k706-TEST.apk` (versionCode 78, MD5 `E589891A…`, misma firma), copia y guía `PRUEBAS_alpha4.txt` en `..\02_DISPOSITIVOS\K706_test\`. 19 pruebas en PC OK. **Nada probado en un K706.**
+- **Por confirmar en el log de la alpha4:** si el modo de audio pasa a llamada en una llamada BT (`LOSS_T CALL_AUDIO_MODE` / `K706_CALL origen=MODO_AUDIO`); si llega GAIN al colgar al no abandonar el foco.
 
 ## Hecho reciente (2026-12-19 — FYT: servicio `com.syu.ms` y limpieza de firmwares)
 - **Material por motor (sin K706/NWD/MT8163):** SPD ya es directo al MCU (códigos corregidos, sin probar); MTK8259_8667 y Jancar hablan con servicios del sistema (no dependen de la app OEM); FYT depende de la app OEM por intents; V7 sin firmware; 7862 sin motor.
@@ -29,9 +36,9 @@ _Última sesión: 2026-12-19 — **6.0.1-alpha3**: MT8163 vuelve a la última em
 - **Registro:** etiquetas `K706_CAR`, `K706_CALL`, `K706_BT`, `K706_MCU`, `K706_CHAN` (BÁSICO) y `K706_RDS` (MEDIO). Se activa en ingeniería (pulsación larga en GPS).
 
 ### Próximos pasos K706
-1. Leer la respuesta y el `.log` del usuario. Luces: `0x22 raw=`. FM muda: `K706_CHAN`, `K706_CALL` y `K706_BT`.
-2. Si va bien: commit de los cambios con el visto bueno de Jaime.
-3. Cortes de audio (**no arreglados**): en los registros de abril, pedir el foco hace que el sistema ponga el canal 4 y luego forzamos el 2. Comparar `canalAntes`/`canalDespues` antes de tocarlo.
+1. **Esperando al tester con la alpha4** (`PRUEBAS_alpha4.txt`). En el log: `LOSS_T` (rama y `modoAudio=`), `K706_CALL origen=`, `K706_CHAN` («esperando a que la llamada…», «recuperación implícita…», «FM cedida…») y `AUDIO_FOCUS raw=1` al colgar. Si la FM aún se cuela en llamadas largas, valorar que con strikes la espera no caduque hasta GAIN.
+2. Si va bien: commit de los cambios de alpha2 + alpha4 con el visto bueno de Jaime.
+3. Cortes de audio (en la alpha2 el tester **no** notó cortes al cambiar de emisora): en los registros de abril, pedir el foco hace que el sistema ponga el canal 4 y luego forzamos el 2. Comparar `canalAntes`/`canalDespues` antes de tocarlo.
 4. Aparte: región fija en Europa (la original lee `persist.sys.radio_area`), redondeo a 100 kHz (parece a propósito), deslizador de sensibilidad sin efecto, botón RADIO, código Broadcom/QF muerto.
 - No tocar el PTY: el byte 2 es el correcto según tramas reales, aunque la original lea el 1.
 
@@ -126,8 +133,19 @@ _Última sesión: 2026-12-19 — **6.0.1-alpha3**: MT8163 vuelve a la última em
 2. Confirmar GPL-3.0 con el colaborador del V7.
 3. Próxima actualización (6.0.1): quitar agradecimientos de la app; cadenas nuevas (STREAM, buscador) solo están en es/en. Añadir en «Acerca de» una línea con la licencia (GPL-3.0) y el enlace al código: el APK 6.0 no lleva ningún aviso de licencia dentro.
 4. Publicar el mensaje en el grupo de Telegram de Radios Android (borrador hecho en la sesión).
-5. K706: alpha2 preparada para un tester (arriba). Recomendable pasar la build al de MTK8259_8667 (siguen sin probar K706, SPD, Jancar, FYT, MTK8259_8667 y V7).
+5. K706: alpha4 con el tester (arriba). Recomendable pasar la build al de MTK8259_8667 (siguen sin probar K706, SPD, Jancar, FYT, MTK8259_8667 y V7).
 7. Issue de un desarrollador (BRAXIII) sobre RDS en RK3326/RK01: respuesta redactada en la sesión (clase oculta `android.radio.RadioPlayer` + callback HCN, sin probar en RK01); publicarla si no se ha hecho. Historial con APKs antiguos: se deja (reescribirlo rompería tags y hashes).
+8. **Próxima release — modo online continuo (pedido por Jaime el 20-dic-2026):** con internet y el botón cloud activado, el usuario pasa de memoria en memoria usando solo los enlaces stream, sin volver a la FM, hasta que desactive el botón cloud. Si hace seek, el modo online se desactiva (vuelve a FM). Decidido por Jaime (20-dic): una memoria **sin enlace stream vuelve a FM** (y el modo online se desactiva); el modo **no se recuerda** al reabrir la app: arranca en FM hasta que el usuario vuelva a pulsar el botón cloud. **Activación (decidido 20-dic): el propio botón cloud es el interruptor del modo**, sin opción en menús (el de opciones está saturado): pulsación corta = entrar/salir de online (hoy ya pone/para el stream de la emisora actual, `StreamingUiCoordinator.java:162`); el cambio es que al cambiar de memoria con el stream sonando siga en online en vez de volver a FM. La pulsación larga sigue siendo «recargar datos de la emisora».
+9. **Próxima release — reorganizar el menú de opciones, opción B (decidido por Jaime el 20-dic-2026).** Auditoría: `dialog_premium_settings.xml` + `DialogManager.showPremiumSettingsDialog()` (botón `btnExtra1`); hoy 23 filas en una lista con scroll. Objetivo: ~9-10 filas.
+   - **Limpieza:** quitar la sección «Automatización por hardware» del menú (ya está en `K706EngineeringDialog`, mismas prefs `pref_hw_*`; además `pref_dev_mode_enabled` nunca vuelve a false — `ControlPanelManager.java:234` — y sus 3 textos son literales sin traducir). Quitar `switchLogosOnline` (redundante: al salir de offline se fuerza true). Modo noche automático + horario + logos nocturnos → una fila «Modo noche» con su diálogo. «Ocultar controles» solo visible en layout 3 y «Lado de presets» solo en layout 2. «Acerca de» + «Agradecimientos» → una (los agradecimientos salen de la app en la 6.0.1). Traducir nombres de skins (`ThemeManager.java:24-36`) y el toast «DEVELOPER_MODE: [UNLOCKED]».
+   - **Submenú «🎨 Apariencia»:** tarjeta que abre su propio diálogo con tema, tipografía, fondo, iconos, números de presets, relieve HD, logo superior, modo noche y lado de presets.
+   - **Menú principal resultante:** Apariencia · Barra de estado · Bucle de presets · Indicador de señal · Modo fuera de línea (+ proveedor de logos y contribuir si online) · Idioma · País · Historial · HiHack · Motor y mandos del volante · Acerca de.
+10. **Próxima release — limpieza de layouts (auditoría 20-dic-2026, decidido por Jaime).** En uso: V2 (`activity_main`, por defecto), V3 (`activity_main_v3`, `pref_layout_v3`) y Simple (`activity_simple_radio`, `pref_layout_simple`), cada uno con copia en `layout-sw720dp`. Hoy el layout solo se cambia con pulsación larga en LOC/DX (`ControlPanelManager.java:182` → `MainActivity.toggleLayoutMode()`, ciclo V2→V3→Simple) o en el logo en Simple (`SimpleLayoutManager.java:80/87`).
+   1. **Quitar código muerto:** `activity_minimal_radio.xml` + `MinimalLayoutManager.java` (+ `pref_layout_minimal`), `StandardLayoutManager.java`, `item_preset_card_v3.xml`, `rightWidgetSlot` de V3 y `mIsMinimal`. **`widget_openradio.xml` se deja** (decisión de Jaime).
+   2. **Selector de layout en el submenú «🎨 Apariencia»** (tarea 9); «Lado de presets» visible solo en V2 y «Ocultar controles» solo en V3. El gesto de pulsación larga se queda como atajo.
+   3. **Quitar las copias sw720dp de V3 (difiere 4 líneas) y Simple (36)** pasando las diferencias a `values-sw720dp/dimens.xml`. La de V2 (380 líneas distintas) se queda.
+   4. **Detalles:** una sola comprobación de V3 (`mIsV3` frente a `isV3LayoutActive()`); usar `AppConstants.PRESETS_COUNT` en vez del 18 fijo (`MainActivity.java:2055`); presets y barra de 13 botones de V2/V3 compartidos con `<include>`.
+   5. **Pendiente de capturas en equipos reales:** solo V3 se ajusta a la densidad (`MainActivity.adjustLayoutForDPI`, :3312); V2 y Simple usan medidas fijas. No tocar sin capturas de 1024x600, 1280x720, 1920x720 y vertical.
 6. Revisión del repo (15-dic): pendiente sustituir la fuente propietaria `Formula1-Bold_web_0.ttf` del editor web (`docs/editor/`) por una libre y confirmar la licencia de `DS-DIGI.TTF`. IPs y serie ya quitados.
 **Puede esperar:** emisoras en mono en el AutoScan; botones recortados en «Editar nombre de emisora»; nombres RDS a medias
 («TENAAL» en 105,9 y 107,1); R8; emojis de las tarjetas nuevas de la web (se ven apagados); cifra «12 idiomas» de la web frente a 13.
@@ -309,3 +327,5 @@ adb install -r "C:\@MIS PROYECTOS\K706_RE\OpenRadioFM\_RELEASES\OpenRadioFM — 
 - **Csaba** — V7/MT8768 y MTK8259_8667.
 - **Luis [@luisfandi](https://github.com/luisfandi)** — K706.
 - **Al @a87lv** — pruebas HW.
+- **Luis M-M M (@cborgon)** — tester del K706 (6.0.1-alpha2, prueba en coche del 20-dic-2026). **Va en los créditos de la 6.0.1** como tester de esta versión (pedido por Jaime el 20-dic-2026).
+- **@Jose_Francisco** — tester del K706. **Va en los créditos de la 6.0.1** (pedido por Jaime el 20-dic-2026).

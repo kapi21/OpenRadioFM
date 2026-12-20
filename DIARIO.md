@@ -2,6 +2,13 @@
 
 Qué se hizo cada día, lo más reciente arriba. Estado actual y pendientes: `HANDOFF.md`.
 
+## 2026-12-20
+- K706: resultados de la alpha2 del tester (@cborgon). Bien luces, freno de mano, BT, cortes, nombres y tildes; mal llamadas (la FM sonaba durante la llamada) y otra app de música (entraba la FM al colgar).
+- Causa: el K706 no tiene SIM y la llamada va por BT, así que la app nunca la detectaba; además recuperaba el audio a los 150 ms y se peleaba con la app de llamadas.
+- 6.0.1-alpha4 (versionCode 78, sin commit): llamadas por modo de audio, la FM no vuelve sola tras ceder el audio y espera creciente tras voz/llamada sin soltar el foco. 19 pruebas en PC; pendiente de probar en el coche.
+- Descartado el arranque automático al encender (decisión de Jaime: la app se abre cuando la abre el usuario).
+- Créditos de la 6.0.1: @cborgon y @Jose_Francisco (testers K706). Apuntadas para la próxima release: modo online continuo con el botón cloud, menú de opciones reorganizado (opción B) y limpieza de layouts.
+
 ## 2026-12-19
 - K706 alpha2: el usuario confirma luces automáticas y modo noche; falta el resto.
 - MT8163 arrancaba siempre en 87.5: en modo directo el chip ya da 87500 y no se restauraba la emisora guardada. Arreglado en la 6.0.1-alpha3 sin bloquear emisoras reales en 87.6; probado en el coche y commit `7dc2558d` (solo MT8163; lo de K706 sigue sin commit).
