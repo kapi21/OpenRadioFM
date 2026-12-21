@@ -1,11 +1,11 @@
 # HANDOFF — OpenRadioFM (único handoff activo)
 
-_Última sesión: 2026-12-21 — K706 **alpha5 probada en coche: llamadas resueltas**, commit `5e12a099` en `main`; y NWD **nwd-alpha1** (nombre/RT en emisoras sin TP, rama `nwd-rds-tp`, sin commit ni probar). Antes, 2026-12-20 (tarde): **menú de opciones nuevo (tarea 9)** en la rama `menu-opciones` (worktree `..\OpenRadioFM-menu`, sin commit): submenús Apariencia y Modo noche, agradecimientos de vuelta con los testers K706; APK `6.0.1-menu-alpha2` en `H:\` sin probar._
+_Última sesión: 2026-12-21 — K706 **alpha5 probada en coche: llamadas resueltas**, commit `5e12a099`; **menú nuevo fusionado en `main` (solo en local, sin push)** y APK **alpha6** (menú + K706) sin probar; y NWD **nwd-alpha1** (nombre/RT en emisoras sin TP, rama `nwd-rds-tp`, sin commit ni probar). Antes, 2026-12-20 (tarde): **menú de opciones nuevo (tarea 9)** en la rama `menu-opciones`: submenús Apariencia y Modo noche, agradecimientos de vuelta con los testers K706; APK `6.0.1-menu-alpha2` en `H:\` sin probar._
 
 ## Próxima sesión (a la espera de resultados)
 1. ~~K706 alpha5~~: probada por el tester y en `main` (`5e12a099`).
 2. **NWD nwd-alpha1:** resultados de Jaime en el coche. Si va bien, commit en `nwd-rds-tp` (sin el cambio de versión) y fusionar.
-3. **Fusionar `menu-opciones`**: el commit de K706 ya está en `main` (ver aviso más abajo).
+3. **Probar la alpha6** (menú nuevo + K706): `_RELEASES/OpenRadioFM - v6.0.1-alpha6-menu-k706-TEST.apk` (versionCode 83, MD5 `5E646D3B…`, misma firma). `main` lleva la fusión **solo en local**: hacer push cuando esté probada y con el visto bueno de Jaime. Mirar: Apariencia (V2/V3/Sencillo, temas, iconos), Modo noche (automático, horario, logos), agradecimientos, y en K706 luces y freno de mano desde ingeniería.
 4. **Modo online continuo** (tarea 8), sin empezar.
 
 ## Hecho reciente (2026-12-21 — NWD: nombre y RadioText en emisoras sin TP; rama `nwd-rds-tp`)
@@ -26,9 +26,9 @@ _Última sesión: 2026-12-21 — K706 **alpha5 probada en coche: llamadas resuel
 - **Por vigilar:** si alguna app de voz (AA/Zlink) no suelta el foco, la FM quedaría callada hasta Play o reabrir la app. Volver a la app durante una llamada (`onResume` → `switchToFmAudio`) aún relanza la FM: no visto en el registro, sin tocar.
 
 ## Hecho reciente (2026-12-20 — menú de opciones nuevo, tarea 9; rama `menu-opciones`)
-- **Rama `menu-opciones`** en el worktree `..\OpenRadioFM-menu` (sale de `fa7ec6e9`, **sin commit**).
+- **Rama `menu-opciones`** en el worktree `..\OpenRadioFM-menu` (commit `454c202f`), **fusionada con `main` el 21-dic sin conflictos**. APK conjunta: `_RELEASES/OpenRadioFM - v6.0.1-alpha6-menu-k706-TEST.apk` (versionCode 83, MD5 `5E646D3B…`, misma firma), 19 pruebas en PC OK, **sin probar en equipo**.
 - Menú principal corto + submenú **🎨 Apariencia** (diseño de pantalla V2/V3/Sencillo con `MainActivity.setLayoutMode()`, tema, tipografía, fondo, iconos, números, relieve HD, logo superior, Modo noche, lado de presets solo V2, ocultar controles solo V3) + diálogo **🌙 Modo noche** (automático, horario, logos nocturnos). Quitados: sección «Automatización por hardware», `switchLogosOnline` (`RadioRepository` pide logos si no está offline), fila y diálogo de agradecimientos, `pref_dev_mode_enabled`. Skins y aviso de ingeniería traducidos; 23 cadenas nuevas en los 13 idiomas.
-- **Ojo al fusionar:** en esta rama `K706EngineeringDialog` aún usa `pref_hw_*_unlocked` (que nadie lee); el arreglo está en `main` (`5e12a099`). **No publicar el menú sin fusionarlo con `main`** o la K706 se queda sin forma de cambiar luces/marcha atrás/freno de mano. `MainActivity` no choca (menú: ~1817-1848 y ~3232; K706: ~3776).
+- **Comprobado tras fusionar:** `K706EngineeringDialog` y `MainActivity` usan las mismas claves `pref_hw_*` (luces, marcha atrás, freno de mano). Las APK menu-alpha1/2 no lo llevan: sustituidas por la alpha6.
 - **APK:** `_RELEASES/OpenRadioFM - v6.0.1-menu-alpha1-TEST.apk` (versionCode 79 solo en el APK, MD5 `A0E249C2…`, misma firma; copiada a `H:\`). **No lleva la alpha4 de K706**: solo para probar el menú en MT8163/NWD. `assembleRelease` + tests OK.
 - **Jaime (20-dic, tras un vistazo rápido): vuelven los agradecimientos** (cambia la decisión de quitarlos de la app en la 6.0.1): fila «Agradecimientos» bajo «Acerca de» y `dialog_acknowledgements.xml` restaurados, con línea nueva `ack_testers_k706` («Pruebas en K706: @cborgon y @Jose_Francisco», 13 idiomas). **APK:** `_RELEASES/OpenRadioFM - v6.0.1-menu-alpha2-TEST.apk` (versionCode 80, MD5 `E135870E…`, misma firma). Copiada a `H:\`.
 - **Modo online continuo (tarea 8): NO hecho**, sigue pendiente.

@@ -6,6 +6,7 @@ Qué se hizo cada día, lo más reciente arriba. Estado actual y pendientes: `HA
 - K706 alpha4: la FM volvía a los 8 s de llamada. El equipo no cambia el modo de audio en llamadas BT y nuestra espera caducaba, así que le quitábamos el audio a la llamada.
 - 6.0.1-alpha5 (versionCode 81): la FM espera a que Android devuelva el audio al colgar. 19 pruebas en PC.
 - K706 alpha5 probada en coche por el tester: llamadas entrantes y salientes, descolgando y sin descolgar; la FM calla toda la llamada y vuelve al terminar. Commit `5e12a099` en `main` (alphas 2, 4 y 5).
+- Menú de opciones nuevo fusionado con `main` en local (sin conflictos, sin push). APK 6.0.1-alpha6 (versionCode 83) con el menú y lo de K706 juntos; 19 pruebas en PC, sin probar en equipo.
 - NWD: revisada la app original. Encontrado un fallo nuestro (el bit 0x08 es TP, no «RDS enganchado») que ocultaba el nombre y el RadioText en emisoras sin tráfico. Arreglado en la rama `nwd-rds-tp` (6.0.1-nwd-alpha1, versionCode 82, sin commit); 7 pruebas en PC con las tramas capturadas, pendiente de probar en el coche.
 
 ## 2026-12-20
