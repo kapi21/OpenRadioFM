@@ -280,6 +280,7 @@
     <string name="ack_group_telegram">Telegram 群组</string>
     <string name="ack_radio_android_espana">Radio Android España</string>
     <string name="ack_note">(感谢管理员和测试用户的贡献)</string>
+    <string name="ack_testers_k706">K706 测试：@cborgon 和 @Jose_Francisco</string>
     <string name="qr_radio_android_title">Radio Android España</string>
     <string name="qr_radio_android_cd">QR Radio Android España</string>
 
@@ -414,4 +415,27 @@
     <string name="connectivity_notice_online_desc">自动下载最新电台图标并支持在线网络电台流媒体播放。</string>
     <string name="connectivity_notice_footer">您可以随时在“高级设置”中更改此模式。</string>
     <string name="connectivity_notice_confirm">明白并继续</string>
+    <string name="appearance_menu_title">🎨 外观</string>
+    <string name="layout_mode_title">屏幕布局</string>
+    <string name="layout_mode_v2">V2（竖屏）</string>
+    <string name="layout_mode_v3">V3（横屏）</string>
+    <string name="layout_mode_simple">简易（极简）</string>
+    <string name="night_mode_settings_title">🌙 夜间模式</string>
+    <string name="night_mode_summary_auto">自动 %1$s–%2$s</string>
+    <string name="night_mode_summary_manual">手动</string>
+    <string name="back_to_menu">‹ 返回</string>
+    <string name="engineering_mode_unlocked">工程模式已解锁</string>
+    <string name="skin_night">夜间模式</string>
+    <string name="skin_day">日间模式</string>
+    <string name="skin_classic">经典</string>
+    <string name="skin_orange">橙色</string>
+    <string name="skin_blue">蓝色</string>
+    <string name="skin_green">绿色</string>
+    <string name="skin_purple">紫色</string>
+    <string name="skin_red">红色</string>
+    <string name="skin_yellow">黄色</string>
+    <string name="skin_cyan">青色</string>
+    <string name="skin_pink">粉色</string>
+    <string name="skin_clear">透明</string>
+    <string name="skin_white">白色</string>
 </resources>

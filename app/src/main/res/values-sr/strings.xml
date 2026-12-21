@@ -280,6 +280,7 @@
     <string name="ack_group_telegram">Telegram grupa</string>
     <string name="ack_radio_android_espana">Radio Android España</string>
     <string name="ack_note">(hvala adminima i test korisnicima na doprinosima)</string>
+    <string name="ack_testers_k706">Testiranje na K706: @cborgon i @Jose_Francisco</string>
     <string name="qr_radio_android_title">Radio Android España</string>
     <string name="qr_radio_android_cd">QR Radio Android España</string>
 
@@ -414,4 +415,27 @@
     <string name="connectivity_notice_online_desc">Аутоматско преузимање ажурираних логотипа и стримовање интернет радија уживо.</string>
     <string name="connectivity_notice_footer">Овај режим можете променити у било ком тренутку у Напредним подешавањима.</string>
     <string name="connectivity_notice_confirm">Разумем и настави</string>
+    <string name="appearance_menu_title">🎨 Izgled</string>
+    <string name="layout_mode_title">Raspored ekrana</string>
+    <string name="layout_mode_v2">V2 (vertikalni)</string>
+    <string name="layout_mode_v3">V3 (horizontalni)</string>
+    <string name="layout_mode_simple">Jednostavan (minimalistički)</string>
+    <string name="night_mode_settings_title">🌙 Noćni režim</string>
+    <string name="night_mode_summary_auto">Automatski %1$s–%2$s</string>
+    <string name="night_mode_summary_manual">Ručno</string>
+    <string name="back_to_menu">‹ Nazad</string>
+    <string name="engineering_mode_unlocked">Inženjerski režim otključan</string>
+    <string name="skin_night">Noćni režim</string>
+    <string name="skin_day">Dnevni režim</string>
+    <string name="skin_classic">Klasik</string>
+    <string name="skin_orange">Narandžasta</string>
+    <string name="skin_blue">Plava</string>
+    <string name="skin_green">Zelena</string>
+    <string name="skin_purple">Ljubičasta</string>
+    <string name="skin_red">Crvena</string>
+    <string name="skin_yellow">Žuta</string>
+    <string name="skin_cyan">Cijan</string>
+    <string name="skin_pink">Roze</string>
+    <string name="skin_clear">Prozirna</string>
+    <string name="skin_white">Bela</string>
 </resources>

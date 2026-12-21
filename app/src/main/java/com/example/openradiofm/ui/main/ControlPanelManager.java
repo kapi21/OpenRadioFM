@@ -229,10 +229,9 @@ public class ControlPanelManager {
     }
 
     private void openEngineeringMenuFromGpsLongPress() {
-        // V24.5: Activar Modo Desarrollador Global (Referencia persistente para menú premium)
+        // Aviso de modo ingeniería (sin pref persistente: nadie la leía)
         if (mActivity.mPrefs != null) {
-            mActivity.mPrefs.edit().putBoolean("pref_dev_mode_enabled", true).apply();
-            mActivity.showToast("DEVELOPER_MODE: [UNLOCKED]");
+            mActivity.showToast(mActivity.getString(R.string.engineering_mode_unlocked));
         }
 
         if (mActivity.mMode == MainActivity.FmMode.FM_K706) {

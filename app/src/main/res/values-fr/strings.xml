@@ -278,6 +278,7 @@
     <string name="ack_group_telegram">Groupe Telegram</string>
     <string name="ack_radio_android_espana">Radio Android España</string>
     <string name="ack_note">(merci à ses admins et à ses testeurs pour leurs contributions)</string>
+    <string name="ack_testers_k706">Tests sur K706 : @cborgon et @Jose_Francisco</string>
     <string name="qr_radio_android_title">Radio Android España</string>
     <string name="qr_radio_android_cd">QR Radio Android España</string>
 
@@ -412,4 +413,27 @@ Utilisez les raccourcis en haut pour accéder à RadioLogos ou Téléchargements
     <string name="connectivity_notice_online_desc">Téléchargement automatique des logos et streaming de radio en direct par Internet.</string>
     <string name="connectivity_notice_footer">Vous pouvez changer ce mode à tout moment dans les Paramètres avancés.</string>
     <string name="connectivity_notice_confirm">Compris et Continuer</string>
+    <string name="appearance_menu_title">🎨 Apparence</string>
+    <string name="layout_mode_title">Disposition de l\'écran</string>
+    <string name="layout_mode_v2">V2 (vertical)</string>
+    <string name="layout_mode_v3">V3 (horizontal)</string>
+    <string name="layout_mode_simple">Simple (minimaliste)</string>
+    <string name="night_mode_settings_title">🌙 Mode nuit</string>
+    <string name="night_mode_summary_auto">Automatique %1$s–%2$s</string>
+    <string name="night_mode_summary_manual">Manuel</string>
+    <string name="back_to_menu">‹ Retour</string>
+    <string name="engineering_mode_unlocked">Mode ingénierie déverrouillé</string>
+    <string name="skin_night">Mode nuit</string>
+    <string name="skin_day">Mode jour</string>
+    <string name="skin_classic">Classique</string>
+    <string name="skin_orange">Orange</string>
+    <string name="skin_blue">Bleu</string>
+    <string name="skin_green">Vert</string>
+    <string name="skin_purple">Violet</string>
+    <string name="skin_red">Rouge</string>
+    <string name="skin_yellow">Jaune</string>
+    <string name="skin_cyan">Cyan</string>
+    <string name="skin_pink">Rose</string>
+    <string name="skin_clear">Transparent</string>
+    <string name="skin_white">Blanc</string>
 </resources>

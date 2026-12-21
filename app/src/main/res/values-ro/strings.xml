@@ -280,6 +280,7 @@
     <string name="ack_group_telegram">Grup Telegram</string>
     <string name="ack_radio_android_espana">Radio Android España</string>
     <string name="ack_note">(mulțumiri adminilor și utilizatorilor testeri pentru contribuții)</string>
+    <string name="ack_testers_k706">Teste pe K706: @cborgon și @Jose_Francisco</string>
     <string name="qr_radio_android_title">Radio Android España</string>
     <string name="qr_radio_android_cd">QR Radio Android España</string>
 
@@ -414,4 +415,27 @@ Folosiți comenzile rapide de sus pentru a naviga la RadioLogos sau Descărcări
     <string name="connectivity_notice_online_desc">Descărcare automată a siglelor actualizate și streaming radio online în direct.</string>
     <string name="connectivity_notice_footer">Puteți schimba acest mod în orice moment din Setări avansate.</string>
     <string name="connectivity_notice_confirm">Am înțeles și continuă</string>
+    <string name="appearance_menu_title">🎨 Aspect</string>
+    <string name="layout_mode_title">Aspectul ecranului</string>
+    <string name="layout_mode_v2">V2 (vertical)</string>
+    <string name="layout_mode_v3">V3 (orizontal)</string>
+    <string name="layout_mode_simple">Simplu (minimalist)</string>
+    <string name="night_mode_settings_title">🌙 Mod noapte</string>
+    <string name="night_mode_summary_auto">Automat %1$s–%2$s</string>
+    <string name="night_mode_summary_manual">Manual</string>
+    <string name="back_to_menu">‹ Înapoi</string>
+    <string name="engineering_mode_unlocked">Modul de inginerie deblocat</string>
+    <string name="skin_night">Mod noapte</string>
+    <string name="skin_day">Mod zi</string>
+    <string name="skin_classic">Clasic</string>
+    <string name="skin_orange">Portocaliu</string>
+    <string name="skin_blue">Albastru</string>
+    <string name="skin_green">Verde</string>
+    <string name="skin_purple">Mov</string>
+    <string name="skin_red">Roșu</string>
+    <string name="skin_yellow">Galben</string>
+    <string name="skin_cyan">Cian</string>
+    <string name="skin_pink">Roz</string>
+    <string name="skin_clear">Transparent</string>
+    <string name="skin_white">Alb</string>
 </resources>

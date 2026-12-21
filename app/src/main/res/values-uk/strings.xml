@@ -280,6 +280,7 @@
     <string name="ack_group_telegram">Група Telegram</string>
     <string name="ack_radio_android_espana">Radio Android España</string>
     <string name="ack_note">(дякуємо адміністраторам і тестувальникам за внесок)</string>
+    <string name="ack_testers_k706">Тестування на K706: @cborgon і @Jose_Francisco</string>
     <string name="qr_radio_android_title">Radio Android España</string>
     <string name="qr_radio_android_cd">QR Radio Android España</string>
 
@@ -414,4 +415,27 @@
     <string name="connectivity_notice_online_desc">Автоматичне завантаження оновлених логотипів та онлайн-радіо в прямому ефірі.</string>
     <string name="connectivity_notice_footer">Ви можете змінити цей режим у будь-який час у Розширених налаштуваннях.</string>
     <string name="connectivity_notice_confirm">Зрозуміло, продовжити</string>
+    <string name="appearance_menu_title">🎨 Вигляд</string>
+    <string name="layout_mode_title">Макет екрана</string>
+    <string name="layout_mode_v2">V2 (вертикальний)</string>
+    <string name="layout_mode_v3">V3 (горизонтальний)</string>
+    <string name="layout_mode_simple">Простий (мінімалістичний)</string>
+    <string name="night_mode_settings_title">🌙 Нічний режим</string>
+    <string name="night_mode_summary_auto">Автоматично %1$s–%2$s</string>
+    <string name="night_mode_summary_manual">Вручну</string>
+    <string name="back_to_menu">‹ Назад</string>
+    <string name="engineering_mode_unlocked">Інженерний режим розблоковано</string>
+    <string name="skin_night">Нічний режим</string>
+    <string name="skin_day">Денний режим</string>
+    <string name="skin_classic">Класика</string>
+    <string name="skin_orange">Помаранчевий</string>
+    <string name="skin_blue">Синій</string>
+    <string name="skin_green">Зелений</string>
+    <string name="skin_purple">Фіолетовий</string>
+    <string name="skin_red">Червоний</string>
+    <string name="skin_yellow">Жовтий</string>
+    <string name="skin_cyan">Бірюзовий</string>
+    <string name="skin_pink">Рожевий</string>
+    <string name="skin_clear">Прозорий</string>
+    <string name="skin_white">Білий</string>
 </resources>

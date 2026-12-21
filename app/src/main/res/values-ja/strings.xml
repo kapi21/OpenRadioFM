@@ -280,6 +280,7 @@
     <string name="ack_group_telegram">Telegramグループ</string>
     <string name="ack_radio_android_espana">Radio Android España</string>
     <string name="ack_note">(管理者とテスターの貢献に感謝します)</string>
+    <string name="ack_testers_k706">K706 でのテスト: @cborgon、@Jose_Francisco</string>
     <string name="qr_radio_android_title">Radio Android España</string>
     <string name="qr_radio_android_cd">QR Radio Android España</string>
 
@@ -414,4 +415,27 @@
     <string name="connectivity_notice_online_desc">最新の放送局ロゴの自動ダウンロードとライブインターネットラジオのストリーミングに対応。</string>
     <string name="connectivity_notice_footer">この設定は「詳細設定」からいつでも変更できます。</string>
     <string name="connectivity_notice_confirm">理解して続行</string>
+    <string name="appearance_menu_title">🎨 外観</string>
+    <string name="layout_mode_title">画面レイアウト</string>
+    <string name="layout_mode_v2">V2（縦）</string>
+    <string name="layout_mode_v3">V3（横）</string>
+    <string name="layout_mode_simple">シンプル（ミニマル）</string>
+    <string name="night_mode_settings_title">🌙 夜間モード</string>
+    <string name="night_mode_summary_auto">自動 %1$s–%2$s</string>
+    <string name="night_mode_summary_manual">手動</string>
+    <string name="back_to_menu">‹ 戻る</string>
+    <string name="engineering_mode_unlocked">エンジニアリングモードを解除しました</string>
+    <string name="skin_night">ナイトモード</string>
+    <string name="skin_day">デイモード</string>
+    <string name="skin_classic">クラシック</string>
+    <string name="skin_orange">オレンジ</string>
+    <string name="skin_blue">ブルー</string>
+    <string name="skin_green">グリーン</string>
+    <string name="skin_purple">パープル</string>
+    <string name="skin_red">レッド</string>
+    <string name="skin_yellow">イエロー</string>
+    <string name="skin_cyan">シアン</string>
+    <string name="skin_pink">ピンク</string>
+    <string name="skin_clear">クリア</string>
+    <string name="skin_white">ホワイト</string>
 </resources>

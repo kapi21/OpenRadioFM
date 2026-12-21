@@ -502,7 +502,7 @@ final class MainActivityBootstrap {
             a.mUiMediator.ivCarLogo.setOnClickListener(v -> {
                 com.example.openradiofm.ui.theme.ThemeManager.Skin next = a.mThemeManager.cycleSkin();
                 a.applySkin(next);
-                a.showToast(a.getString(R.string.toast_skin_colon, next.displayName));
+                a.showToast(a.getString(R.string.toast_skin_colon, next.getLabel(a)));
             });
             a.mUiMediator.ivCarLogo.setOnLongClickListener(v -> {
                 if (a.mDialogManager != null) a.mDialogManager.showHistoryDialog();

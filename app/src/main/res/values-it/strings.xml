@@ -260,6 +260,7 @@
     <string name="ack_group_telegram">Gruppo Telegram</string>
     <string name="ack_radio_android_espana">Radio Android España</string>
     <string name="ack_note">(grazie agli admin e agli utenti tester per i contributi)</string>
+    <string name="ack_testers_k706">Test su K706: @cborgon e @Jose_Francisco</string>
     <string name="qr_radio_android_title">Radio Android España</string>
     <string name="qr_radio_android_cd">QR Radio Android España</string>
 
@@ -444,4 +445,27 @@ Usa i pulsanti in alto per accedere a RadioLogos o Download.</string>
     <string name="connectivity_notice_online_desc">Download automatico dei loghi aggiornati e streaming radio in diretta via Internet.</string>
     <string name="connectivity_notice_footer">Puoi modificare questa modalità in qualsiasi momento nelle Impostazioni avanzate.</string>
     <string name="connectivity_notice_confirm">Ho capito e Continua</string>
+    <string name="appearance_menu_title">🎨 Aspetto</string>
+    <string name="layout_mode_title">Layout dello schermo</string>
+    <string name="layout_mode_v2">V2 (verticale)</string>
+    <string name="layout_mode_v3">V3 (orizzontale)</string>
+    <string name="layout_mode_simple">Semplice (minimale)</string>
+    <string name="night_mode_settings_title">🌙 Modalità notte</string>
+    <string name="night_mode_summary_auto">Automatico %1$s–%2$s</string>
+    <string name="night_mode_summary_manual">Manuale</string>
+    <string name="back_to_menu">‹ Indietro</string>
+    <string name="engineering_mode_unlocked">Modalità ingegneria sbloccata</string>
+    <string name="skin_night">Modalità notte</string>
+    <string name="skin_day">Modalità giorno</string>
+    <string name="skin_classic">Classico</string>
+    <string name="skin_orange">Arancione</string>
+    <string name="skin_blue">Blu</string>
+    <string name="skin_green">Verde</string>
+    <string name="skin_purple">Viola</string>
+    <string name="skin_red">Rosso</string>
+    <string name="skin_yellow">Giallo</string>
+    <string name="skin_cyan">Ciano</string>
+    <string name="skin_pink">Rosa</string>
+    <string name="skin_clear">Trasparente</string>
+    <string name="skin_white">Bianco</string>
 </resources>

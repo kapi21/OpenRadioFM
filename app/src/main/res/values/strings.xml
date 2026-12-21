@@ -150,6 +150,7 @@
     <string name="ack_group_telegram">Grupo telegram</string>
     <string name="ack_radio_android_espana">Radio Android España</string>
     <string name="ack_note">(a sus admins y a sus usuarios testeadores por los aportes)</string>
+    <string name="ack_testers_k706">Pruebas en K706: @cborgon y @Jose_Francisco</string>
     <string name="qr_radio_android_title">Radio Android España</string>
     <string name="qr_radio_android_cd">QR Radio Android España</string>
 
@@ -472,4 +473,27 @@ Puedes usar los atajos superiores para navegar a RadioLogos o Descargas.</string
     <string name="stream_search_current">Stream actual: %1$s</string>
     <string name="stream_search_current_none">Sin stream propio</string>
     <string name="toast_stream_saved">Stream guardado: %1$s</string>
+    <string name="appearance_menu_title">🎨 Apariencia</string>
+    <string name="layout_mode_title">Diseño de pantalla</string>
+    <string name="layout_mode_v2">V2 (vertical)</string>
+    <string name="layout_mode_v3">V3 (horizontal)</string>
+    <string name="layout_mode_simple">Sencillo (minimalista)</string>
+    <string name="night_mode_settings_title">🌙 Modo noche</string>
+    <string name="night_mode_summary_auto">Automático %1$s–%2$s</string>
+    <string name="night_mode_summary_manual">Manual</string>
+    <string name="back_to_menu">‹ Volver</string>
+    <string name="engineering_mode_unlocked">Modo ingeniería desbloqueado</string>
+    <string name="skin_night">Modo noche</string>
+    <string name="skin_day">Modo día</string>
+    <string name="skin_classic">Clásico</string>
+    <string name="skin_orange">Naranja</string>
+    <string name="skin_blue">Azul</string>
+    <string name="skin_green">Verde</string>
+    <string name="skin_purple">Morado</string>
+    <string name="skin_red">Rojo</string>
+    <string name="skin_yellow">Amarillo</string>
+    <string name="skin_cyan">Cian</string>
+    <string name="skin_pink">Rosa</string>
+    <string name="skin_clear">Transparente</string>
+    <string name="skin_white">Blanco</string>
 </resources>

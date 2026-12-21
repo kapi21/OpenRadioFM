@@ -368,8 +368,7 @@ public class RadioRepository {
         if (!isOfflineMode() && station.getStreamUrl() == null) {
             fetchStreamUrlAsync(cacheKey, freqKHz, finalName, piCode, station);
         }
-        boolean onlineLogosEnabled = mGlobalPrefs.getBoolean("pref_logos_online", true);
-        if (!onlineLogosEnabled) {
+        if (isOfflineMode()) {
             logoCache.put(cacheKey, "NO_LOGO");
             return;
         }

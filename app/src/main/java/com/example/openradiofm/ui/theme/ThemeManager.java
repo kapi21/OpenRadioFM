@@ -1,9 +1,11 @@
 package com.example.openradiofm.ui.theme;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.SharedPreferences;
 import android.view.View;
 
+import androidx.annotation.StringRes;
 import androidx.core.content.ContextCompat;
 
 import com.example.openradiofm.R;
@@ -21,26 +23,35 @@ public class ThemeManager {
 
     // Skins disponibles
     public enum Skin {
-        NIGHT_MODE("Night Mode", "#2A2A2A"),
-        DAY_MODE("Day Mode", "#EDE4D3"),
-        CLASSIC("Classic", "#B0B0B0"),
-        ORANGE("Orange", "#FF8C00"),
-        BLUE("Blue", "#00A8FF"),
-        GREEN("Green", "#00D68F"),
-        PURPLE("Purple", "#A855F7"),
-        RED("Red", "#FF4444"),
-        YELLOW("Yellow", "#FFD700"),
-        CYAN("Cyan", "#00CED1"),
-        PINK("Pink", "#FF69B4"),
-        CLEAR("Clear", "#FFFFFF"),
-        WHITE("White", "#FFFFFF");
+        NIGHT_MODE("Night Mode", "#2A2A2A", R.string.skin_night),
+        DAY_MODE("Day Mode", "#EDE4D3", R.string.skin_day),
+        CLASSIC("Classic", "#B0B0B0", R.string.skin_classic),
+        ORANGE("Orange", "#FF8C00", R.string.skin_orange),
+        BLUE("Blue", "#00A8FF", R.string.skin_blue),
+        GREEN("Green", "#00D68F", R.string.skin_green),
+        PURPLE("Purple", "#A855F7", R.string.skin_purple),
+        RED("Red", "#FF4444", R.string.skin_red),
+        YELLOW("Yellow", "#FFD700", R.string.skin_yellow),
+        CYAN("Cyan", "#00CED1", R.string.skin_cyan),
+        PINK("Pink", "#FF69B4", R.string.skin_pink),
+        CLEAR("Clear", "#FFFFFF", R.string.skin_clear),
+        WHITE("White", "#FFFFFF", R.string.skin_white);
 
+        /** Nombre interno (inglés); para mostrar al usuario usar {@link #getLabel(Context)}. */
         public final String displayName;
         public final String colorHex;
+        @StringRes
+        public final int labelRes;
 
-        Skin(String displayName, String colorHex) {
+        Skin(String displayName, String colorHex, @StringRes int labelRes) {
             this.displayName = displayName;
             this.colorHex = colorHex;
+            this.labelRes = labelRes;
+        }
+
+        /** Nombre traducido al idioma de la app. */
+        public String getLabel(Context context) {
+            return context.getString(labelRes);
         }
     }
 

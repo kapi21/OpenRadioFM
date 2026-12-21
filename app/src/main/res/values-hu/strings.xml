@@ -260,6 +260,7 @@
     <string name="ack_group_telegram">Telegram csoport</string>
     <string name="ack_radio_android_espana">Radio Android España</string>
     <string name="ack_note">(köszönet az adminoknak és a tesztelő felhasználóknak a hozzájárulásokért)</string>
+    <string name="ack_testers_k706">Tesztelés K706-on: @cborgon és @Jose_Francisco</string>
     <string name="qr_radio_android_title">Radio Android España</string>
     <string name="qr_radio_android_cd">QR Radio Android España</string>
 
@@ -444,4 +445,27 @@ Használja a fenti gyorsgombokat a RadioLogos vagy Letöltések megnyitásához.
     <string name="connectivity_notice_online_desc">Frissített logók automatikus letöltése és élő internetes rádióadás.</string>
     <string name="connectivity_notice_footer">Ezt a módot bármikor módosíthatja a Haladó beállításokban.</string>
     <string name="connectivity_notice_confirm">Megértettem és folytatás</string>
+    <string name="appearance_menu_title">🎨 Megjelenés</string>
+    <string name="layout_mode_title">Képernyő-elrendezés</string>
+    <string name="layout_mode_v2">V2 (függőleges)</string>
+    <string name="layout_mode_v3">V3 (vízszintes)</string>
+    <string name="layout_mode_simple">Egyszerű (minimalista)</string>
+    <string name="night_mode_settings_title">🌙 Éjszakai mód</string>
+    <string name="night_mode_summary_auto">Automatikus %1$s–%2$s</string>
+    <string name="night_mode_summary_manual">Kézi</string>
+    <string name="back_to_menu">‹ Vissza</string>
+    <string name="engineering_mode_unlocked">Mérnöki mód feloldva</string>
+    <string name="skin_night">Éjszakai mód</string>
+    <string name="skin_day">Nappali mód</string>
+    <string name="skin_classic">Klasszikus</string>
+    <string name="skin_orange">Narancs</string>
+    <string name="skin_blue">Kék</string>
+    <string name="skin_green">Zöld</string>
+    <string name="skin_purple">Lila</string>
+    <string name="skin_red">Piros</string>
+    <string name="skin_yellow">Sárga</string>
+    <string name="skin_cyan">Ciánkék</string>
+    <string name="skin_pink">Rózsaszín</string>
+    <string name="skin_clear">Átlátszó</string>
+    <string name="skin_white">Fehér</string>
 </resources>

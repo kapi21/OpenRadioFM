@@ -1814,7 +1814,7 @@ public class MainActivity extends AppCompatActivity implements RadioUiHost {
             mUiMediator.ivMainLogo.setOnClickListener(v -> {
                 com.example.openradiofm.ui.theme.ThemeManager.Skin next = mThemeManager.cycleSkin();
                 applySkin(next);
-                showToast(getString(R.string.toast_skin_colon, next.displayName));
+                showToast(getString(R.string.toast_skin_colon, next.getLabel(this)));
             });
 
             // Long click: Modo Noche (toggle)
@@ -1830,7 +1830,7 @@ public class MainActivity extends AppCompatActivity implements RadioUiHost {
             mUiMediator.tvDigitalClock.setOnClickListener(v -> {
                 com.example.openradiofm.ui.theme.ThemeManager.Skin next = mThemeManager.cycleSkin();
                 applySkin(next);
-                showToast(getString(R.string.toast_skin_colon, next.displayName));
+                showToast(getString(R.string.toast_skin_colon, next.getLabel(this)));
             });
             // Long click: Modo Noche (toggle)
             mUiMediator.tvDigitalClock.setOnLongClickListener(v -> {
@@ -1845,7 +1845,7 @@ public class MainActivity extends AppCompatActivity implements RadioUiHost {
                 mUiMediator.ivCarLogo.setOnClickListener(v -> {
                     com.example.openradiofm.ui.theme.ThemeManager.Skin next = mThemeManager.cycleSkin();
                     applySkin(next);
-                    showToast(getString(R.string.toast_skin_colon, next.displayName));
+                    showToast(getString(R.string.toast_skin_colon, next.getLabel(this)));
                 });
                 mUiMediator.ivCarLogo.setOnLongClickListener(v -> {
                     cycleClassicNightDay();
@@ -3230,17 +3230,25 @@ public class MainActivity extends AppCompatActivity implements RadioUiHost {
     }
 
     public void toggleLayoutMode() {
-        if (!mIsV3 && !mIsSimpleLayout) { // Estamos en V2 -> Ir a V3
+        int current = mIsSimpleLayout ? 2 : (mIsV3 ? 1 : 0);
+        setLayoutMode((current + 1) % 3); // V2 -> V3 -> Simple -> V2
+    }
+
+    /** Cambia el diseño de pantalla: 0 = V2, 1 = V3, 2 = Simple. Si ya es el actual, no hace nada. */
+    public void setLayoutMode(int mode) {
+        int current = mIsSimpleLayout ? 2 : (mIsV3 ? 1 : 0);
+        if (mode == current) return;
+        if (mode == 1) { // V3
             mPrefs.edit().putBoolean("pref_layout_v3", true).putBoolean("pref_layout_simple", false).apply();
             showToast(getString(R.string.toast_layout_v3));
-        } else if (mIsV3) { // Estamos en V3 -> Ir a Simple
+        } else if (mode == 2) { // Simple
             mPrefs.edit().putBoolean("pref_layout_v3", false).putBoolean("pref_layout_simple", true).apply();
             showToast(getString(R.string.toast_layout_simple));
-        } else { // Estamos en Simple -> Ir a V2
+        } else { // V2
             mPrefs.edit().putBoolean("pref_layout_v3", false).putBoolean("pref_layout_simple", false).apply();
             showToast(getString(R.string.toast_layout_v2));
         }
-        
+
         // V20.1: Pausa breve para que persistan prefs; antes de recreate invalidar Glide/petitions en curso.
         mMainHandler.postDelayed(() -> {
             prepareForLayoutModeRecreate();

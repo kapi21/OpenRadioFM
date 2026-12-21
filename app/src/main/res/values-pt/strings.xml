@@ -260,6 +260,7 @@
     <string name="ack_group_telegram">Grupo do Telegram</string>
     <string name="ack_radio_android_espana">Radio Android España</string>
     <string name="ack_note">(obrigado aos admins e aos usuários testadores pelas contribuições)</string>
+    <string name="ack_testers_k706">Testes no K706: @cborgon e @Jose_Francisco</string>
     <string name="qr_radio_android_title">Radio Android España</string>
     <string name="qr_radio_android_cd">QR Radio Android España</string>
 
@@ -444,4 +445,27 @@ Pode usar os atalhos acima para navegar para RadioLogos ou Transferências.</str
     <string name="connectivity_notice_online_desc">Transferência automática de logótipos atualizados e transmissão de rádio online em direto.</string>
     <string name="connectivity_notice_footer">Pode alterar este modo a qualquer momento nas Definições Avançadas.</string>
     <string name="connectivity_notice_confirm">Entendido e Continuar</string>
+    <string name="appearance_menu_title">🎨 Aparência</string>
+    <string name="layout_mode_title">Layout da tela</string>
+    <string name="layout_mode_v2">V2 (vertical)</string>
+    <string name="layout_mode_v3">V3 (horizontal)</string>
+    <string name="layout_mode_simple">Simples (minimalista)</string>
+    <string name="night_mode_settings_title">🌙 Modo noturno</string>
+    <string name="night_mode_summary_auto">Automático %1$s–%2$s</string>
+    <string name="night_mode_summary_manual">Manual</string>
+    <string name="back_to_menu">‹ Voltar</string>
+    <string name="engineering_mode_unlocked">Modo de engenharia desbloqueado</string>
+    <string name="skin_night">Modo noturno</string>
+    <string name="skin_day">Modo diurno</string>
+    <string name="skin_classic">Clássico</string>
+    <string name="skin_orange">Laranja</string>
+    <string name="skin_blue">Azul</string>
+    <string name="skin_green">Verde</string>
+    <string name="skin_purple">Roxo</string>
+    <string name="skin_red">Vermelho</string>
+    <string name="skin_yellow">Amarelo</string>
+    <string name="skin_cyan">Ciano</string>
+    <string name="skin_pink">Rosa</string>
+    <string name="skin_clear">Transparente</string>
+    <string name="skin_white">Branco</string>
 </resources>

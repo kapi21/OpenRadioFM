@@ -227,7 +227,7 @@ public class SkinCoordinator {
 
             tm.setSkin(next);
             applySkin(next);
-            mActivity.showStyledToast(mActivity.getString(R.string.toast_skin_colon, next.displayName));
+            mActivity.showStyledToast(mActivity.getString(R.string.toast_skin_colon, next.getLabel(mActivity)));
         } catch (Exception ignored) {}
     }
 
@@ -253,7 +253,7 @@ public class SkinCoordinator {
                 }
                 tm.setSkin(prev);
                 applySkin(prev);
-                mActivity.showStyledToast(mActivity.getString(R.string.toast_skin_colon, prev.displayName));
+                mActivity.showStyledToast(mActivity.getString(R.string.toast_skin_colon, prev.getLabel(mActivity)));
             } else {
                 ThemeManager.Skin current = tm.getCurrentSkin();
                 if (current != null && current != ThemeManager.Skin.NIGHT_MODE && current != ThemeManager.Skin.CLEAR) {

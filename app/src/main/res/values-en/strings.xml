@@ -260,6 +260,7 @@
     <string name="ack_group_telegram">Telegram group</string>
     <string name="ack_radio_android_espana">Radio Android España</string>
     <string name="ack_note">(thanks to its admins and test users for their contributions)</string>
+    <string name="ack_testers_k706">K706 testing: @cborgon and @Jose_Francisco</string>
     <string name="qr_radio_android_title">Radio Android España</string>
     <string name="qr_radio_android_cd">QR Radio Android España</string>
 
@@ -464,4 +465,27 @@ You can use the top shortcuts to navigate to RadioLogos or Downloads.</string>
     <string name="stream_search_current">Current stream: %1$s</string>
     <string name="stream_search_current_none">No custom stream</string>
     <string name="toast_stream_saved">Stream saved: %1$s</string>
+    <string name="appearance_menu_title">🎨 Appearance</string>
+    <string name="layout_mode_title">Screen layout</string>
+    <string name="layout_mode_v2">V2 (vertical)</string>
+    <string name="layout_mode_v3">V3 (horizontal)</string>
+    <string name="layout_mode_simple">Simple (minimal)</string>
+    <string name="night_mode_settings_title">🌙 Night mode</string>
+    <string name="night_mode_summary_auto">Automatic %1$s–%2$s</string>
+    <string name="night_mode_summary_manual">Manual</string>
+    <string name="back_to_menu">‹ Back</string>
+    <string name="engineering_mode_unlocked">Engineering mode unlocked</string>
+    <string name="skin_night">Night Mode</string>
+    <string name="skin_day">Day Mode</string>
+    <string name="skin_classic">Classic</string>
+    <string name="skin_orange">Orange</string>
+    <string name="skin_blue">Blue</string>
+    <string name="skin_green">Green</string>
+    <string name="skin_purple">Purple</string>
+    <string name="skin_red">Red</string>
+    <string name="skin_yellow">Yellow</string>
+    <string name="skin_cyan">Cyan</string>
+    <string name="skin_pink">Pink</string>
+    <string name="skin_clear">Clear</string>
+    <string name="skin_white">White</string>
 </resources>
