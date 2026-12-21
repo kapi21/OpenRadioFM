@@ -2,6 +2,11 @@
 
 Qué se hizo cada día, lo más reciente arriba. Estado actual y pendientes: `HANDOFF.md`.
 
+## 2026-12-21
+- K706 alpha4: la FM volvía a los 8 s de llamada. El equipo no cambia el modo de audio en llamadas BT y nuestra espera caducaba, así que le quitábamos el audio a la llamada.
+- 6.0.1-alpha5 (versionCode 81, sin commit): la FM espera a que Android devuelva el audio al colgar. 19 pruebas en PC; pendiente de probar en el coche.
+- NWD: revisada la app original. Encontrado un fallo nuestro (el bit 0x08 es TP, no «RDS enganchado») que ocultaba el nombre y el RadioText en emisoras sin tráfico. Arreglado en la rama `nwd-rds-tp` (6.0.1-nwd-alpha1, versionCode 82, sin commit); 7 pruebas en PC con las tramas capturadas, pendiente de probar en el coche.
+
 ## 2026-12-20
 - K706: resultados de la alpha2 del tester (@cborgon). Bien luces, freno de mano, BT, cortes, nombres y tildes; mal llamadas (la FM sonaba durante la llamada) y otra app de música (entraba la FM al colgar).
 - Causa: el K706 no tiene SIM y la llamada va por BT, así que la app nunca la detectaba; además recuperaba el audio a los 150 ms y se peleaba con la app de llamadas.
