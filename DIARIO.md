@@ -12,6 +12,7 @@ Qué se hizo cada día, lo más reciente arriba. Estado actual y pendientes: `HA
 - `main` subido a GitHub con K706, menú y NWD. APK conjunta 6.0.1-alpha7 (versionCode 84), 26 pruebas en PC, sin probar en equipo.
 - Alpha7 instalada en el NWD: salía «Sin PTY» al arrancar. Corregido (`873e4772`) y añadido el modo noche con las luces del coche (`3e782e89`). 6.0.1-alpha9 (versionCode 86) probada en el coche: las dos cosas funcionan. Marcha atrás y freno de mano se dejan solo en el registro.
 - MCU del NWD leído por ADB sin enviar nada: el registro del sistema muestra todas las tramas. Ideas nuevas: búsqueda por MCU y señales del coche. No hay nivel de señal ni PI.
+- Segunda búsqueda en el NWD: el chip Si47925, que sí daría PI y señal, no está en este equipo (solo su controlador). Se deja el MCU. `main` subido con la alpha9; lo siguiente es el modo online continuo.
 
 ## 2026-12-20
 - K706: resultados de la alpha2 del tester (@cborgon). Bien luces, freno de mano, BT, cortes, nombres y tildes; mal llamadas (la FM sonaba durante la llamada) y otra app de música (entraba la FM al colgar).

@@ -3,13 +3,14 @@
 _Última sesión: 2026-12-21 — K706 **alpha5 probada en coche: llamadas resueltas**, commit `5e12a099`; **menú nuevo fusionado en `main`** y APK **alpha6** (menú + K706) **OK según Jaime**; NWD **nwd-alpha1 probada en coche** (`5264da23`) y también fusionada. **alpha9 probada en el NWD: género al arrancar y modo noche con las luces.** Antes, 2026-12-20 (tarde): **menú de opciones nuevo (tarea 9)** en la rama `menu-opciones`: submenús Apariencia y Modo noche, agradecimientos de vuelta con los testers K706; APK `6.0.1-menu-alpha2` en `H:\` sin probar._
 
 ## Próxima sesión
+0. **Empezar por el modo online continuo (tarea 8, más abajo)**, decidido por Jaime el 21-dic. Reglas ya cerradas ahí; el código de partida es `StreamingUiCoordinator.java` (~162). `main` limpio y en GitHub: hacerlo en rama nueva desde ahí.
 1. ~~K706 alpha5~~: probada por el tester y en `main` (`5e12a099`).
 2. ~~NWD nwd-alpha1~~: «perfecto» en el coche; commit `5264da23`, fusionada en `main` (`4fa13caf`).
 3. ~~Menú nuevo~~: Jaime lo da por bueno (alpha6). `main` (en GitHub) lleva K706 + menú + NWD.
    - **alpha9** (todo junto): `_RELEASES/OpenRadioFM - v6.0.1-alpha9-TEST.apk` (versionCode 86, MD5 `FD30BEDA…`, misma firma, 32 pruebas en PC OK), instalada en el NWD de Jaime. **Falta que el tester de K706 repita una llamada con ella.** Después, preparar la 6.0.1.
    - Género al arrancar (`873e4772`): `StatusRefreshCoordinator` limpiaba el RDS y no reponía el PTY; vale para todos los motores.
    - Luces en NWD (`3e782e89`): `NwdCarSignals` lee `mcu_light_state` → `NightModeManager.onCarLights`; interruptor `pref_night_car_lights` en Modo noche. `mcu_backcar_state` avisa, pero **Jaime no nota cambios de volumen en marcha atrás**; el freno de mano no se ha visto en 1. Los dos solo se registran: Jaime no los considera importantes. Resto de ideas del MCU en `INFORMES/PRUEBA_KERNEL_NWD.md` (búsqueda por MCU con dt 0x11, sensibilidad).
-4. **Modo online continuo** (tarea 8), sin empezar.
+4. **MCU del NWD, agotado (21-dic):** no manda PI ni nivel de señal; el controlador Si47925 cargado es para otros modelos (DSP 8/9/17; el de Jaime es 4). Detalle en `INFORMES/PRUEBA_KERNEL_NWD.md` (local, fuera de git).
 
 ## Hecho reciente (2026-12-21 — NWD: nombre y RadioText en emisoras sin TP; rama `nwd-rds-tp`)
 - **Rama `nwd-rds-tp`** (commit `5264da23`), **fusionada con `main` el 21-dic sin conflictos** (`4fa13caf`).
