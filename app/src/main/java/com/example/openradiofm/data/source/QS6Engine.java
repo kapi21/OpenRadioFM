@@ -464,20 +464,17 @@ public class QS6Engine implements RadioEngine {
 
     /** true desde la primera frecuencia recibida del MCU: AIDL y Settings se ignoran. */
     private volatile boolean mDirectRx = false;
-    /** Máscara RDS que informa el MCU (dt 0x08): 0x01 AF, 0x02 TA, 0x04 PTY, 0x08 RDS enganchado, 0x80 RDS on. */
+    /** Máscara RDS que informa el MCU (dt 0x08): 0x01 AF, 0x02 TA, 0x04 PTY, 0x08 TP, 0x80 RDS on. */
     private volatile int mRdsMask = -1;
-    /** PS mostrado para la frecuencia anterior: el MCU lo repite en la 1.ª trama de la nueva (PS pegado). */
-    private String mPrevStationPs = "";
     private String mRxPs = "";
     private int mRxPty = -1;
-    /**
-     * RDS de la emisora actual enganchado (bit 0x08 de dt 0x08). Probado en el HU: mientras no engancha,
-     * el MCU repite el PS de la última emisora en TODAS las tramas 0x03 (seek/barrido incluidos).
-     */
-    private boolean mRxRdsSynced = false;
-    /** Último PS visto sin RDS enganchado; se publica al engancharse si no es el de la emisora anterior. */
-    private String mRxPendingPs = "";
-    private static final int RDS_BIT_SYNC = 0x08;
+    /** Filtra el PS/RT de la emisora anterior, que el MCU repite al cambiar de frecuencia. */
+    private final NwdRdsGate mRdsGate = new NwdRdsGate();
+    /** Espera antes de aceptar un PS sin reinicio de RDS a la vista (arranque); el reinicio tarda ~60 ms. */
+    private static final long RDS_SETTLE_MS = 1500L;
+    private final Runnable mRdsSettleRunnable = () -> publishPs(mRdsGate.onSettled());
+    /** TP: la emisora ofrece avisos de tráfico (RDSType de la OEM). No indica si hay RDS. */
+    private static final int RDS_BIT_TP = 0x08;
 
     private static final int RDS_BIT_AF = 0x01;
     private static final int RDS_BIT_TA = 0x02;
@@ -537,19 +534,17 @@ public class QS6Engine implements RadioEngine {
             case 0x08: { // máscara RDS
                 final int prev = mRdsMask;
                 mRdsMask = d0;
-                final boolean synced = (d0 & RDS_BIT_SYNC) != 0;
-                if (synced != mRxRdsSynced) {
-                    mRxRdsSynced = synced;
-                    if (synced) publishPendingPs(cb);
-                }
                 mIsRdsGlobalEnabled = (d0 & RDS_BIT_GLOBAL) != 0;
                 final boolean af = (d0 & RDS_BIT_AF) != 0;
                 final boolean ta = (d0 & RDS_BIT_TA) != 0;
-                if (prev < 0 || af != mIsAfEnabled || ta != mIsTaEnabled) {
+                final boolean tp = (d0 & RDS_BIT_TP) != 0 && mCurrentBand < 3;
+                if (prev < 0 || af != mIsAfEnabled || ta != mIsTaEnabled || tp != mIsTpEnabled) {
                     mIsAfEnabled = af;
                     mIsTaEnabled = ta;
-                    if (cb != null) cb.onRdsStatus(af, ta, mIsTpEnabled);
+                    mIsTpEnabled = tp;
+                    if (cb != null) cb.onRdsStatus(af, ta, tp);
                 }
+                if (tp) publishPs(mRdsGate.onTp());
                 break;
             }
             case 0x0D: { // PTY
@@ -561,7 +556,7 @@ public class QS6Engine implements RadioEngine {
             }
             case 0x10: { // RadioText: [5] = 00 (cabecera) + hasta 64 bytes EBU
                 if (mCurrentBand >= 3) break;
-                if (!mRxRdsSynced) break; // sin RDS enganchado podría ser el RT de la emisora anterior
+                if (!mRdsGate.isOpen()) break; // podría ser el RT de la emisora anterior
                 final String rt = RdsEbuCharset.decode(f, 5, f.length - 6).trim();
                 if (!rt.equals(mLastRt)) {
                     mLastRt = rt;
@@ -606,10 +601,10 @@ public class QS6Engine implements RadioEngine {
         mRxFreqKhz = freqKhz;
         if (changed) {
             final int prevBand = mCurrentBand;
-            if (!mRxPs.isEmpty()) mPrevStationPs = mRxPs;
             mRxPs = "";
-            mRxPendingPs = "";
-            mRxRdsSynced = false; // hasta que el MCU vuelva a marcar 0x08
+            mRdsGate.onFrequencyChanged();
+            mMainHandler.removeCallbacks(mRdsSettleRunnable);
+            mMainHandler.postDelayed(mRdsSettleRunnable, RDS_SETTLE_MS);
             mRxPty = -1;
             mCurrentFreq = freqKhz;
             mCurrentBand = band;
@@ -620,16 +615,19 @@ public class QS6Engine implements RadioEngine {
                 cb.onFrequencyChanged(freqKhz);
                 if (band != prevBand) cb.onBandChanged(band);
             }
+            if (mIsTpEnabled) { // el TP era de la emisora anterior
+                mIsTpEnabled = false;
+                if (cb != null) cb.onRdsStatus(mIsAfEnabled, mIsTaEnabled, false);
+            }
             sendFrequencyToCan(false);
         }
-        if (ps.isEmpty() || ps.equals(mRxPs)) return;
-        if (!mRxRdsSynced) {
-            // Sin RDS enganchado el PS que llega es el de la emisora anterior: guardar y esperar.
-            mRxPendingPs = ps;
-            return;
-        }
+        if (f.length >= 18) publishPs(mRdsGate.onPs(ps));
+    }
+
+    private void publishPs(String ps) {
+        if (ps == null || mReleased) return;
         mRxPs = ps;
-        if (cb != null) cb.onRdsName(ps);
+        if (mCallback != null) mCallback.onRdsName(ps);
         sendFrequencyToCan(false);
     }
 
@@ -666,19 +664,6 @@ public class QS6Engine implements RadioEngine {
         } catch (Throwable t) {
             Log.w(TAG, "sendFrequencyToCan: " + t.getMessage());
         }
-    }
-
-    private void publishPendingPs(RadioEngineCallback cb) {
-        final String ps = mRxPendingPs;
-        mRxPendingPs = "";
-        if (ps.isEmpty() || ps.equals(mRxPs)) return;
-        if (ps.equals(mPrevStationPs)) {
-            Log.d(TAG, "RX: PS «" + ps + "» es de la emisora anterior, se espera al nuevo");
-            return;
-        }
-        mRxPs = ps;
-        if (cb != null) cb.onRdsName(ps);
-        sendFrequencyToCan(false);
     }
 
     /** Última frecuencia vista en tramas del MCU (independiente de la sintonía optimista de tune()). */
