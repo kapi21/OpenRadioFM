@@ -54,11 +54,25 @@ public class HardwareManager {
         }
     };
 
+    /** Luces, marcha atrás y freno en NWD (null en el resto). */
+    private NwdCarSignals mNwdCarSignals;
+
     public HardwareManager(MainActivity activity) {
         this.mActivity = activity;
     }
 
+    /** Relee las luces del coche (p. ej. al activar la opción en Modo noche). */
+    public void refreshCarLights() {
+        if (mNwdCarSignals != null) mNwdCarSignals.refreshLights();
+    }
+
     public void registerReceivers() {
+        if (mNwdCarSignals == null && NwdCarSignals.isAvailable(mActivity)) {
+            mNwdCarSignals = new NwdCarSignals(mActivity, on -> {
+                if (mActivity.mNightModeManager != null) mActivity.mNightModeManager.onCarLights(on);
+            });
+            mNwdCarSignals.start();
+        }
         // V23.0: Solo registrar el receiver de BT cuando el engine activo es K706.
         // En otras plataformas (NWD, MT8163, Topway) el broadcast com.qf.action.BT_STATE
         // no existe y registrarlo genera filtros inútiles o posibles interferencias.
@@ -83,6 +97,10 @@ public class HardwareManager {
     }
 
     public void unregisterReceivers() {
+        if (mNwdCarSignals != null) {
+            mNwdCarSignals.stop();
+            mNwdCarSignals = null;
+        }
         try {
             mActivity.unregisterReceiver(mBtStateReceiver);
         } catch (Exception e) {

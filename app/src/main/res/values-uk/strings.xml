@@ -257,6 +257,7 @@
     <string name="category_app_options">Опції застосунку</string>
     <string name="category_premium">Преміум налаштування</string>
     <string name="night_mode_logos">Нічний режим для логотипів</string>
+    <string name="night_mode_car_lights">Нічний режим з увімкненими фарами</string>
     <string name="widget_description">Частота, RDS і пресети без відкриття застосунку</string>
     <string name="widget_cd_open_app">Відкрити OpenRadioFM</string>
     <string name="widget_prev_preset">Попередній пресет</string>

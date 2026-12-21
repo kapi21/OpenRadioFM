@@ -257,6 +257,7 @@
     <string name="category_app_options">Opțiuni aplicație</string>
     <string name="category_premium">Setări Premium</string>
     <string name="night_mode_logos">Mod noapte pentru logo-uri</string>
+    <string name="night_mode_car_lights">Mod noapte cu luminile mașinii</string>
     <string name="widget_description">Frecvență, RDS și memorii fără a deschide aplicația</string>
     <string name="widget_cd_open_app">Deschide OpenRadioFM</string>
     <string name="widget_prev_preset">Memorie anterioară</string>

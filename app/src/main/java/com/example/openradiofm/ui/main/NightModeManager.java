@@ -18,6 +18,7 @@ import com.example.openradiofm.ui.theme.ThemeManager;
  */
 public class NightModeManager {
     private static final String TAG = "NightModeManager";
+    static final String PREF_CAR_LIGHTS = "pref_night_car_lights";
 
     private final Activity mActivity;
     private final SharedPreferences mPrefs;
@@ -54,7 +55,7 @@ public class NightModeManager {
             if (main.mThemeManager != null) {
                 ThemeManager.Skin savedSkin = main.mThemeManager.getCurrentSkin();
 
-                if (isNightTime()) {
+                if (shouldBeNight(autoNight, isNightTime(), mCarLightsOn)) {
                     if (main.mThemeManager.getActiveSkin() != ThemeManager.Skin.NIGHT_MODE) {
                         main.applySkin(ThemeManager.Skin.NIGHT_MODE);
                     }
@@ -65,6 +66,30 @@ public class NightModeManager {
                 }
             }
         }
+    }
+
+    /** Luces del coche encendidas y opción activada (hoy, solo equipos NWD). */
+    private boolean mCarLightsOn = false;
+
+    /** Noche si lo dice el horario (con el automático activado) o si van encendidas las luces. */
+    static boolean shouldBeNight(boolean autoNight, boolean nightTime, boolean carLightsOn) {
+        return carLightsOn || (autoNight && nightTime);
+    }
+
+    /**
+     * Luces del coche. Solo actúa cuando cambian, para no deshacer un tema elegido a mano mientras
+     * siguen encendidas, y no toca el tema guardado: al apagarlas se vuelve a él.
+     */
+    public void onCarLights(boolean lightsOn) {
+        final boolean on = lightsOn && mPrefs.getBoolean(PREF_CAR_LIGHTS, true);
+        if (on == mCarLightsOn) return;
+        mCarLightsOn = on;
+        if (!(mActivity instanceof MainActivity)) return;
+        final MainActivity main = (MainActivity) mActivity;
+        if (main.mThemeManager == null) return;
+        final boolean night = shouldBeNight(mPrefs.getBoolean("pref_night_mode_auto", false), isNightTime(), on);
+        final ThemeManager.Skin target = night ? ThemeManager.Skin.NIGHT_MODE : main.mThemeManager.getCurrentSkin();
+        if (main.mThemeManager.getActiveSkin() != target) main.applySkin(target);
     }
 
     /**

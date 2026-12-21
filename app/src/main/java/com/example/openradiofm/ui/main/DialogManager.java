@@ -1259,6 +1259,22 @@ public class DialogManager {
             tvNightEnd.setOnClickListener(editSchedule);
         }
 
+        // Luces del coche: solo donde el equipo las informa (NWD)
+        View rowNightCarLights = dialog.findViewById(R.id.rowNightCarLights);
+        androidx.appcompat.widget.SwitchCompat swCarLights = dialog.findViewById(R.id.switchNightCarLights);
+        if (rowNightCarLights != null && swCarLights != null && NwdCarSignals.isAvailable(mActivity)) {
+            TextView tvSummaryCarLights = dialog.findViewById(R.id.tvSummaryNightCarLights);
+            boolean carLights = mActivity.mPrefs.getBoolean(NightModeManager.PREF_CAR_LIGHTS, true);
+            rowNightCarLights.setVisibility(View.VISIBLE);
+            swCarLights.setChecked(carLights);
+            bindSwitchSummary(tvSummaryCarLights, carLights);
+            swCarLights.setOnCheckedChangeListener((bv, checked) -> {
+                mActivity.mPrefs.edit().putBoolean(NightModeManager.PREF_CAR_LIGHTS, checked).apply();
+                bindSwitchSummary(tvSummaryCarLights, checked);
+                if (mActivity.getHardwareManager() != null) mActivity.getHardwareManager().refreshCarLights();
+            });
+        }
+
         if (swNightLogos != null) {
             boolean nightLogos = mActivity.mPrefs.getBoolean("pref_night_logos", true);
             swNightLogos.setChecked(nightLogos);

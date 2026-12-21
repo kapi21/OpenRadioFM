@@ -321,6 +321,7 @@
     <string name="category_app_options">App Opciók</string>
     <string name="category_premium">Prémium Testreszabás</string>
     <string name="night_mode_logos">Éjszakai mód a logókhoz</string>
+    <string name="night_mode_car_lights">Éjszakai mód az autó világításával</string>
     <string name="widget_description">Frekvencia, RDS és memóriák az app megnyitása nélkül</string>
     <string name="widget_cd_open_app">OpenRadioFM megnyitása</string>
     <string name="widget_prev_preset">Előző memória</string>

@@ -257,6 +257,7 @@
     <string name="category_app_options">アプリのオプション</string>
     <string name="category_premium">プレミアムカスタマイズ</string>
     <string name="night_mode_logos">ロゴの夜間モード</string>
+    <string name="night_mode_car_lights">車のライトに連動した夜間モード</string>
     <string name="widget_description">アプリを開かずに周波数・RDS・プリセット</string>
     <string name="widget_cd_open_app">OpenRadioFMを開く</string>
     <string name="widget_prev_preset">前のプリセット</string>

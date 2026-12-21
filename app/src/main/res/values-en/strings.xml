@@ -187,6 +187,7 @@
     <string name="night_end">End</string>
     <string name="night_schedule_updated">✅ Schedule updated: %1$s - %2$s</string>
     <string name="night_mode_logos">Night mode for logos</string>
+    <string name="night_mode_car_lights">Night mode with car lights</string>
 
     <!-- V4.5: PTY Categories (RDS Standard 0-31) -->
     <string name="pty_none">No PTY</string>

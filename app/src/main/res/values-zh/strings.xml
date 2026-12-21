@@ -257,6 +257,7 @@
     <string name="category_app_options">应用选项</string>
     <string name="category_premium">高级个性化</string>
     <string name="night_mode_logos">徽标夜间模式</string>
+    <string name="night_mode_car_lights">随车灯开启夜间模式</string>
     <string name="widget_description">无需打开应用即可查看频率、RDS 与预设</string>
     <string name="widget_cd_open_app">打开 OpenRadioFM</string>
     <string name="widget_prev_preset">上一预设</string>

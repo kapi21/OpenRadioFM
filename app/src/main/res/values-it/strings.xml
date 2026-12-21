@@ -317,6 +317,7 @@
     <string name="category_app_options">Opzioni App</string>
     <string name="category_premium">Personalizzazione Premium</string>
     <string name="night_mode_logos">Modalità notte per i loghi</string>
+    <string name="night_mode_car_lights">Modalità notte con i fari dell\'auto</string>
     <string name="language_german">Deutsch</string>
     <string name="language_hungarian">Magyar</string>
     <string name="language_italian">Italiano</string>

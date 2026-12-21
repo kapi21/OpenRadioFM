@@ -257,6 +257,7 @@
     <string name="category_app_options">Opcije aplikacije</string>
     <string name="category_premium">Premium podešavanja</string>
     <string name="night_mode_logos">Noćni režim za logotipe</string>
+    <string name="night_mode_car_lights">Noćni režim uz svetla automobila</string>
     <string name="widget_description">Frekvencija, RDS i memorije bez otvaranja aplikacije</string>
     <string name="widget_cd_open_app">Otvori OpenRadioFM</string>
     <string name="widget_prev_preset">Prethodna memorija</string>

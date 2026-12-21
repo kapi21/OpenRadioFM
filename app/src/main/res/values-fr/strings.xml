@@ -157,6 +157,7 @@
     <string name="category_app_options">Options de l’App</string>
     <string name="category_premium">Personnalisation Premium</string>
     <string name="night_mode_logos">Mode nuit pour les logos</string>
+    <string name="night_mode_car_lights">Mode nuit avec les feux de la voiture</string>
     <string name="language_romanian">Română</string>
     <string name="language_ukrainian">Українська</string>
     <string name="language_serbian">Srpski</string>
