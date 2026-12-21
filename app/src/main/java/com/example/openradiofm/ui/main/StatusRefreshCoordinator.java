@@ -177,12 +177,14 @@ public class StatusRefreshCoordinator {
                     mHost.getUiController().applySkin(isNight);
                     mHost.getUiController().updateBandIndicator(fBand);
 
-                    if ((mHost.getCurrentPty() == null || mHost.getCurrentPty().trim().isEmpty())
-                            && stationPty != null && !stationPty.trim().isEmpty()
-                            && mHost.getRdsManager() != null) {
-                        mHost.getRdsManager().onRdsPty(stationPty);
-                        mHost.setCurrentPty(stationPty);
-                        mHost.getUiController().updatePTY(stationPty);
+                    // Mirar el PTY de RDSManager (el que reset(true) acaba de limpiar), no el de la Activity:
+                    // ese seguía puesto, no se reponía y en el arranque quedaba «Sin PTY» (NWD manda el PTY una vez).
+                    final String ptyToShow = mHost.getRdsManager() != null
+                            ? ptyToRestore(mHost.getRdsManager().getCurrentPty(), stationPty) : null;
+                    if (ptyToShow != null) {
+                        mHost.getRdsManager().onRdsPty(ptyToShow);
+                        mHost.setCurrentPty(ptyToShow);
+                        mHost.getUiController().updatePTY(ptyToShow);
                     }
 
                     if (mHost.getLogoManager() != null) {
@@ -241,5 +243,11 @@ public class StatusRefreshCoordinator {
             });
         });
         });
+    }
+
+    /** PTY guardado que hay que reponer tras limpiar el RDS, o {@code null} si ya hay uno en pantalla o no hay guardado. */
+    static String ptyToRestore(String shownPty, String storedPty) {
+        if (shownPty != null && !shownPty.trim().isEmpty()) return null;
+        return (storedPty == null || storedPty.trim().isEmpty()) ? null : storedPty;
     }
 }
