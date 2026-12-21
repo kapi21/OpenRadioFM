@@ -8,7 +8,8 @@ Qué se hizo cada día, lo más reciente arriba. Estado actual y pendientes: `HA
 - K706 alpha5 probada en coche por el tester: llamadas entrantes y salientes, descolgando y sin descolgar; la FM calla toda la llamada y vuelve al terminar. Commit `5e12a099` en `main` (alphas 2, 4 y 5).
 - Menú de opciones nuevo fusionado con `main` en local (sin conflictos, sin push). APK 6.0.1-alpha6 (versionCode 83) con el menú y lo de K706 juntos; 19 pruebas en PC, sin probar en equipo.
 - NWD: revisada la app original. Encontrado un fallo nuestro (el bit 0x08 es TP, no «RDS enganchado») que ocultaba el nombre y el RadioText en emisoras sin tráfico. Arreglado en la rama `nwd-rds-tp` (6.0.1-nwd-alpha1, versionCode 82, sin commit); 7 pruebas en PC con las tramas capturadas, pendiente de probar en el coche.
-- NWD alpha1 probada en el coche: perfecto. Commit `5264da23` y fusión con `main` en local (sin push). Menú nuevo (alpha6) dado por bueno por Jaime.
+- NWD alpha1 probada en el coche: perfecto. Commit `5264da23` y fusión con `main`. Menú nuevo (alpha6) dado por bueno por Jaime.
+- `main` subido a GitHub con K706, menú y NWD. APK conjunta 6.0.1-alpha7 (versionCode 84), 26 pruebas en PC, sin probar en equipo.
 - MCU del NWD leído por ADB sin enviar nada: el registro del sistema muestra todas las tramas. Ideas nuevas: búsqueda por MCU y señales del coche. No hay nivel de señal ni PI.
 
 ## 2026-12-20

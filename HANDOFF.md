@@ -1,11 +1,12 @@
 # HANDOFF — OpenRadioFM (único handoff activo)
 
-_Última sesión: 2026-12-21 — K706 **alpha5 probada en coche: llamadas resueltas**, commit `5e12a099`; **menú nuevo fusionado en `main` (solo en local, sin push)** y APK **alpha6** (menú + K706) **OK según Jaime**; NWD **nwd-alpha1 probada en coche** (`5264da23`) y también fusionada en `main` en local. Antes, 2026-12-20 (tarde): **menú de opciones nuevo (tarea 9)** en la rama `menu-opciones`: submenús Apariencia y Modo noche, agradecimientos de vuelta con los testers K706; APK `6.0.1-menu-alpha2` en `H:\` sin probar._
+_Última sesión: 2026-12-21 — K706 **alpha5 probada en coche: llamadas resueltas**, commit `5e12a099`; **menú nuevo fusionado en `main`** y APK **alpha6** (menú + K706) **OK según Jaime**; NWD **nwd-alpha1 probada en coche** (`5264da23`) y también fusionada. **`main` en GitHub con todo; APK conjunta alpha7 sin probar.** Antes, 2026-12-20 (tarde): **menú de opciones nuevo (tarea 9)** en la rama `menu-opciones`: submenús Apariencia y Modo noche, agradecimientos de vuelta con los testers K706; APK `6.0.1-menu-alpha2` en `H:\` sin probar._
 
 ## Próxima sesión
 1. ~~K706 alpha5~~: probada por el tester y en `main` (`5e12a099`).
 2. ~~NWD nwd-alpha1~~: «perfecto» en el coche; commit `5264da23`, fusionada en `main` (`4fa13caf`).
-3. ~~Menú nuevo~~: Jaime lo da por bueno (alpha6). **`main` lleva K706 + menú + NWD solo en local: falta push** (con su visto bueno) y una APK conjunta; ninguna de las probadas reúne los tres.
+3. ~~Menú nuevo~~: Jaime lo da por bueno (alpha6). `main` (en GitHub) lleva K706 + menú + NWD.
+   - **Probar la alpha7**, la primera APK con los tres: `_RELEASES/OpenRadioFM - v6.0.1-alpha7-TEST.apk` (versionCode 84, MD5 `30D5F63F…`, misma firma, 26 pruebas en PC OK). Si va bien, preparar la 6.0.1.
    - Siguiente en NWD: ver si `mcu_light_state`, `mcu_backcar_state` y `mcu_hand_break` (Settings.System) cambian en el coche (modo noche y silencio en marcha atrás). Resto de ideas del MCU en `INFORMES/PRUEBA_KERNEL_NWD.md` (búsqueda por MCU con dt 0x11, sensibilidad).
 4. **Modo online continuo** (tarea 8), sin empezar.
 
