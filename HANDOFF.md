@@ -1,18 +1,19 @@
 # HANDOFF — OpenRadioFM (único handoff activo)
 
-_Última sesión: 2026-12-21 — K706 **alpha5 probada en coche: llamadas resueltas**, commit `5e12a099`; **menú nuevo fusionado en `main` (solo en local, sin push)** y APK **alpha6** (menú + K706) sin probar; y NWD **nwd-alpha1** (nombre/RT en emisoras sin TP, rama `nwd-rds-tp`, sin commit ni probar). Antes, 2026-12-20 (tarde): **menú de opciones nuevo (tarea 9)** en la rama `menu-opciones`: submenús Apariencia y Modo noche, agradecimientos de vuelta con los testers K706; APK `6.0.1-menu-alpha2` en `H:\` sin probar._
+_Última sesión: 2026-12-21 — K706 **alpha5 probada en coche: llamadas resueltas**, commit `5e12a099`; **menú nuevo fusionado en `main` (solo en local, sin push)** y APK **alpha6** (menú + K706) **OK según Jaime**; NWD **nwd-alpha1 probada en coche** (`5264da23`) y también fusionada en `main` en local. Antes, 2026-12-20 (tarde): **menú de opciones nuevo (tarea 9)** en la rama `menu-opciones`: submenús Apariencia y Modo noche, agradecimientos de vuelta con los testers K706; APK `6.0.1-menu-alpha2` en `H:\` sin probar._
 
-## Próxima sesión (a la espera de resultados)
+## Próxima sesión
 1. ~~K706 alpha5~~: probada por el tester y en `main` (`5e12a099`).
-2. **NWD nwd-alpha1:** resultados de Jaime en el coche. Si va bien, commit en `nwd-rds-tp` (sin el cambio de versión) y fusionar.
-3. **Probar la alpha6** (menú nuevo + K706): `_RELEASES/OpenRadioFM - v6.0.1-alpha6-menu-k706-TEST.apk` (versionCode 83, MD5 `5E646D3B…`, misma firma). `main` lleva la fusión **solo en local**: hacer push cuando esté probada y con el visto bueno de Jaime. Mirar: Apariencia (V2/V3/Sencillo, temas, iconos), Modo noche (automático, horario, logos), agradecimientos, y en K706 luces y freno de mano desde ingeniería.
+2. ~~NWD nwd-alpha1~~: «perfecto» en el coche; commit `5264da23`, fusionada en `main` (`4fa13caf`).
+3. ~~Menú nuevo~~: Jaime lo da por bueno (alpha6). **`main` lleva K706 + menú + NWD solo en local: falta push** (con su visto bueno) y una APK conjunta; ninguna de las probadas reúne los tres.
+   - Siguiente en NWD: ver si `mcu_light_state`, `mcu_backcar_state` y `mcu_hand_break` (Settings.System) cambian en el coche (modo noche y silencio en marcha atrás). Resto de ideas del MCU en `INFORMES/PRUEBA_KERNEL_NWD.md` (búsqueda por MCU con dt 0x11, sensibilidad).
 4. **Modo online continuo** (tarea 8), sin empezar.
 
 ## Hecho reciente (2026-12-21 — NWD: nombre y RadioText en emisoras sin TP; rama `nwd-rds-tp`)
-- **Rama `nwd-rds-tp`** en el worktree `..\OpenRadioFM-nwd` (sale de `dc4ce32f`, **sin commit**; no lleva lo de K706 ni el menú nuevo).
+- **Rama `nwd-rds-tp`** (commit `5264da23`), **fusionada con `main` el 21-dic sin conflictos** (`4fa13caf`).
 - **Fallo:** el bit `0x08` de la máscara RDS es **TP**, no «RDS enganchado» (`RDSType` de la OEM). Las emisoras sin TP no mostraban PS ni RT (CAD-100 en 89.1, `INFORMES/kprobe_nwd_2026-12-14.log`).
 - **Arreglo:** `NwdRdsGate` (clase pura) acepta PS/RT tras el reinicio de RDS (trama 03 con PS a ceros), con TP, si el PS cambia o tras 1,5 s sin reinicio (arranque); descarta el PS repetido de la emisora anterior. `isTpEnabled()` ya es real y se apaga al cambiar de emisora.
-- **APK:** `_RELEASES/OpenRadioFM - v6.0.1-nwd-alpha1-TEST.apk` (versionCode 82, MD5 `95FBC27A…`, misma firma; copiada a `H:\`). 7 pruebas nuevas con las secuencias capturadas. **Sin probar en el NWD.**
+- **APK:** `_RELEASES/OpenRadioFM - v6.0.1-nwd-alpha1-TEST.apk` (versionCode 82, MD5 `95FBC27A…`, misma firma; copiada a `H:\`). 7 pruebas nuevas con las secuencias capturadas. **Probada en el NWD por Jaime (21-dic): perfecto.** Por ADB, el MCU mandó nombre nuevo en 10 de 13 sintonías, 9 en menos de 1,5 s.
 - **Probar:** 89.1 (CAD-100) muestra nombre y TP apagado; 90.1, 87.6 y 96.9 con TP encendido; saltar entre memorias, seek y arranque sin que se vea el nombre de la emisora anterior; AutoScan guarda los nombres bien.
 - **Ideas NWD sin hacer:** silencio corto (`com.nwd.ACTION_REQUEST_SHORT_MUTE`), `com.nwd.action.ACTION_SET_MUTE`, aviso FM/AM al DSP `ak7604` (`noticeOsFmBand`), límites de banda por dt 0x0A, sensibilidad (tipo 0x7B, ajuste de fábrica: con cuidado).
 
@@ -26,7 +27,7 @@ _Última sesión: 2026-12-21 — K706 **alpha5 probada en coche: llamadas resuel
 - **Por vigilar:** si alguna app de voz (AA/Zlink) no suelta el foco, la FM quedaría callada hasta Play o reabrir la app. Volver a la app durante una llamada (`onResume` → `switchToFmAudio`) aún relanza la FM: no visto en el registro, sin tocar.
 
 ## Hecho reciente (2026-12-20 — menú de opciones nuevo, tarea 9; rama `menu-opciones`)
-- **Rama `menu-opciones`** en el worktree `..\OpenRadioFM-menu` (commit `454c202f`), **fusionada con `main` el 21-dic sin conflictos**. APK conjunta: `_RELEASES/OpenRadioFM - v6.0.1-alpha6-menu-k706-TEST.apk` (versionCode 83, MD5 `5E646D3B…`, misma firma), 19 pruebas en PC OK, **sin probar en equipo**.
+- **Rama `menu-opciones`** en el worktree `..\OpenRadioFM-menu` (commit `454c202f`), **fusionada con `main` el 21-dic sin conflictos**. APK conjunta: `_RELEASES/OpenRadioFM - v6.0.1-alpha6-menu-k706-TEST.apk` (versionCode 83, MD5 `5E646D3B…`, misma firma), 19 pruebas en PC OK, **OK según Jaime (21-dic)**.
 - Menú principal corto + submenú **🎨 Apariencia** (diseño de pantalla V2/V3/Sencillo con `MainActivity.setLayoutMode()`, tema, tipografía, fondo, iconos, números, relieve HD, logo superior, Modo noche, lado de presets solo V2, ocultar controles solo V3) + diálogo **🌙 Modo noche** (automático, horario, logos nocturnos). Quitados: sección «Automatización por hardware», `switchLogosOnline` (`RadioRepository` pide logos si no está offline), fila y diálogo de agradecimientos, `pref_dev_mode_enabled`. Skins y aviso de ingeniería traducidos; 23 cadenas nuevas en los 13 idiomas.
 - **Comprobado tras fusionar:** `K706EngineeringDialog` y `MainActivity` usan las mismas claves `pref_hw_*` (luces, marcha atrás, freno de mano). Las APK menu-alpha1/2 no lo llevan: sustituidas por la alpha6.
 - **APK:** `_RELEASES/OpenRadioFM - v6.0.1-menu-alpha1-TEST.apk` (versionCode 79 solo en el APK, MD5 `A0E249C2…`, misma firma; copiada a `H:\`). **No lleva la alpha4 de K706**: solo para probar el menú en MT8163/NWD. `assembleRelease` + tests OK.
