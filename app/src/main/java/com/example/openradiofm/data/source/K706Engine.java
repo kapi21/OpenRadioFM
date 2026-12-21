@@ -190,6 +190,7 @@ public class K706Engine implements RadioEngine {
     @Override
     public void setMute(boolean mute) {
         if (mManager == null) return;
+        mManager.setUserMuted(mute); // mute del usuario (los internos del manager no lo tocan)
         try { mManager.setMute(mute); } catch (Exception e) { Log.e(TAG, "setMute error", e); }
     }
 

@@ -3773,8 +3773,9 @@ public class MainActivity extends AppCompatActivity implements RadioUiHost {
     @Override
     public void handleHwLightsAutomation(boolean lightsOn) {
         if (mPrefs == null || !mPrefs.getBoolean("pref_hw_auto_night", true)) return;
-        // Ajuste de ingeniería K706: algunas unidades reportan la señal 0x22 invertida.
-        if (mPrefs.getBoolean("pref_hw_lights_invert", false)) {
+        // El MCU K706 manda 0x22 con 00 = luces encendidas y 01 = apagadas (DefaultMcuProessor de la radio OEM),
+        // al revés que el evento 122; por eso se invierte por defecto. Se puede desactivar en ingeniería.
+        if (mPrefs.getBoolean("pref_hw_lights_invert", true)) {
             lightsOn = !lightsOn;
         }
         

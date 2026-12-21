@@ -9,6 +9,7 @@ import com.example.openradiofm.R;
 import com.example.openradiofm.data.source.K706Engine;
 import com.example.openradiofm.data.source.K706RadioManager;
 import com.example.openradiofm.data.source.RadioEngine;
+import com.example.openradiofm.utils.RadioActivityFileLogger;
 
 /**
  * V18.6: Gestor de Hardware y MCU.
@@ -33,6 +34,26 @@ public class HardwareManager {
         }
     };
 
+    // Marcha atrás real: broadcasts del framework K706 (QFBacklight)
+    private boolean mBackCarOn = false;
+    private boolean mBackCarReceiverRegistered = false;
+    private final BroadcastReceiver mBackCarReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            String action = intent != null ? intent.getAction() : null;
+            if ("com.qf.action.BACKCAR_START".equals(action)) {
+                if (mBackCarOn) return; // START repetido
+                mBackCarOn = true;
+                RadioActivityFileLogger.logBasic(mActivity, "K706_CAR", "BACKCAR_START");
+                mActivity.handleHwReverseMute(true);
+            } else if ("com.qf.action.BACKCAR_STOP".equals(action)) {
+                mBackCarOn = false;
+                RadioActivityFileLogger.logBasic(mActivity, "K706_CAR", "BACKCAR_STOP");
+                mActivity.handleHwReverseMute(false);
+            }
+        }
+    };
+
     public HardwareManager(MainActivity activity) {
         this.mActivity = activity;
     }
@@ -47,6 +68,14 @@ public class HardwareManager {
             androidx.core.content.ContextCompat.registerReceiver(mActivity, mBtStateReceiver, filter,
                     androidx.core.content.ContextCompat.RECEIVER_EXPORTED); // emisor: firmware K706
             Log.d(TAG, "BT_STATE receiver registrado (plataforma K706)");
+
+            IntentFilter backCarFilter = new IntentFilter();
+            backCarFilter.addAction("com.qf.action.BACKCAR_START");
+            backCarFilter.addAction("com.qf.action.BACKCAR_STOP");
+            androidx.core.content.ContextCompat.registerReceiver(mActivity, mBackCarReceiver, backCarFilter,
+                    androidx.core.content.ContextCompat.RECEIVER_EXPORTED); // emisor: framework K706
+            mBackCarReceiverRegistered = true;
+            Log.d(TAG, "BACKCAR receiver registrado (plataforma K706)");
         } else {
             Log.d(TAG, "BT_STATE receiver omitido (engine no es K706: "
                     + (engine != null ? engine.getEngineName() : "null") + ")");
@@ -59,14 +88,34 @@ public class HardwareManager {
         } catch (Exception e) {
             Log.w(TAG, "Error unregistering BT receiver: " + e.getMessage());
         }
+        try {
+            if (mBackCarReceiverRegistered) {
+                mBackCarReceiverRegistered = false;
+                mActivity.unregisterReceiver(mBackCarReceiver);
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "Error unregistering BACKCAR receiver: " + e.getMessage());
+        }
+        // Si se quita con la marcha atrás puesta, restaurar el volumen
+        if (mBackCarOn) {
+            mBackCarOn = false;
+            try {
+                mActivity.handleHwReverseMute(false);
+            } catch (Exception e) {
+                Log.w(TAG, "Error restaurando volumen tras marcha atrás: " + e.getMessage());
+            }
+        }
     }
 
     private void handleK706AudioRecovery(K706RadioManager k706Manager, int state) {
+        RadioActivityFileLogger.logBasic(mActivity, "K706_BT", "BT_STATE state=" + state);
+        if (k706Manager == null) return;
         if (state == 0) { // Desconectado
             new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
                 try {
-                    k706Manager.enforceAudioChannelRecovery();
-                    mActivity.showToast(mActivity.getString(R.string.toast_recovering_fm_audio));
+                    if (k706Manager.recoverFmAfterBluetooth()) {
+                        mActivity.showToast(mActivity.getString(R.string.toast_recovering_fm_audio));
+                    }
                 } catch (Exception e) {
                     Log.e(TAG, "Error recuperando canal FM tras BT", e);
                 }

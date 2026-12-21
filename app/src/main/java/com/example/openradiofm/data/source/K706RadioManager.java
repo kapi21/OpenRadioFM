@@ -121,7 +121,8 @@ public class K706RadioManager extends IRadioServiceAPI.Stub {
     private boolean mIsTpEnabled = false; // V9.6: Estado TP disponible
     private boolean mIsAfEnabled = false; // V9.6: Estado AF habilitado
     private boolean mIsRdsEnabled = true; // V7.2e: Estado RDS Global
-    private byte[] mLastSignalData = null; // V15.7: Último paquete 0x41 (Telemetría RSSI/SNR)
+    private byte[] mLastSignalData = null; // Ya no se rellena (0x41 es CANBUS): getLastSignalData() devuelve null
+    private int mCanbusLogCount = 0; // Tramas 0x41 registradas (máx. 20)
     private AudioManager mAudioManager;
     private OnAudioFocusChangeListener mAudioFocusChangeListener;
     private AudioFocusRequest mAudioFocusRequest;
@@ -200,6 +201,95 @@ public class K706RadioManager extends IRadioServiceAPI.Stub {
         mMcuWatchdogArmed = false;
         try { mAudioRecoveryHandler.removeCallbacks(mMcuWatchdogRunnable); } catch (Exception ignored) {}
         Log.d(TAG, "MCU watchdog disarmed");
+    }
+
+    // === CIERRE / REAPERTURA Y RECONEXIÓN DEL SERVICIO MCU ===
+    private static final long MCU_RECONNECT_DELAY_MS = 2000L;
+    private static final int MCU_RECONNECT_MAX_ATTEMPTS = 60;
+
+    /** true tras closeDevice(): se ignoran las tramas hasta que se vuelva a usar la radio. */
+    private volatile boolean mClosed = false;
+    private IBinder mMcuBinder;
+    private int mMcuReconnectAttempts = 0;
+
+    private final IBinder.DeathRecipient mMcuDeathRecipient = new IBinder.DeathRecipient() {
+        @Override
+        public void binderDied() {
+            // Llega en un hilo Binder: pasar al hilo principal.
+            mAudioRecoveryHandler.post(new Runnable() {
+                @Override
+                public void run() {
+                    if (mClosed) return;
+                    RadioActivityFileLogger.logBasic(mContext, "K706_MCU", "binderDied: servicio MCU caído, reconectando");
+                    mMcuManager = null;
+                    mMcuBinder = null;
+                    mRegisteredMcuListener = null;
+                    disarmMcuWatchdog();
+                    mMcuReconnectAttempts = 0;
+                    scheduleMcuReconnect();
+                }
+            });
+        }
+    };
+
+    private final Runnable mMcuReconnectRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (mClosed || mMcuManager != null) return;
+            mMcuReconnectAttempts++;
+            final int attempt = mMcuReconnectAttempts;
+            if (attempt == 1) {
+                RadioActivityFileLogger.logBasic(mContext, "K706_MCU", "reconexión: intento 1");
+            }
+            initMcuConnection();
+            if (mMcuManager != null) {
+                RadioActivityFileLogger.logBasic(mContext, "K706_MCU", "conexión recuperada tras " + attempt + " intento(s)");
+                if (mUserWantsFmAudio && !mIsOnlineStreamingActive && !mIsInCall) {
+                    enforceAudioChannelRecovery();
+                }
+            }
+        }
+    };
+
+    private void scheduleMcuReconnect() {
+        if (mClosed) return;
+        if (mMcuReconnectAttempts >= MCU_RECONNECT_MAX_ATTEMPTS) {
+            Log.w(TAG, "scheduleMcuReconnect: máximo de intentos alcanzado (" + MCU_RECONNECT_MAX_ATTEMPTS + ")");
+            return;
+        }
+        mAudioRecoveryHandler.removeCallbacks(mMcuReconnectRunnable);
+        mAudioRecoveryHandler.postDelayed(mMcuReconnectRunnable, MCU_RECONNECT_DELAY_MS);
+    }
+
+    /** Si estábamos cerrados, reabre (enlace de muerte + listener); si no hay servicio, programa reconexión. */
+    private void ensureMcuLink() {
+        if (mClosed) {
+            mClosed = false;
+            mMcuReconnectAttempts = 0;
+            if (mMcuManager != null) {
+                IBinder b = mMcuBinder;
+                if (b != null) {
+                    try {
+                        b.linkToDeath(mMcuDeathRecipient, 0);
+                    } catch (RemoteException e) {
+                        // El servicio ya murió: tratarlo como caída
+                        mMcuManager = null;
+                        mMcuBinder = null;
+                        mRegisteredMcuListener = null;
+                    }
+                }
+                if (mMcuManager != null) {
+                    reassertMcuInfoListener();
+                }
+            }
+            RadioActivityFileLogger.logBasic(mContext, "K706_MCU", "ensureMcuLink: reabierto tras closeDevice");
+        }
+        if (mMcuManager == null) {
+            if (mMcuReconnectAttempts >= MCU_RECONNECT_MAX_ATTEMPTS) mMcuReconnectAttempts = 0; // nuevo uso, nuevos intentos
+            scheduleMcuReconnect();
+        } else {
+            armMcuWatchdog(); // no-op si ya está armado
+        }
     }
 
     /** Diagnóstico: útil en EngineeringDialog sin logcat. */
@@ -624,6 +714,13 @@ public class K706RadioManager extends IRadioServiceAPI.Stub {
                         mAaNavGuidanceActiveLatched = false;
                         return;
                     }
+                    if (mFmYieldedToOtherApp) {
+                        // Otra app se quedó el audio: no devolver la FM sola
+                        mMuxSuspendedForAaNavPlaybackOnly = false;
+                        mAaNavMuxSuspendUptimeMs = 0L;
+                        mAaNavGuidanceActiveLatched = false;
+                        return;
+                    }
                     boolean forcedStaleRecover = false;
                     if (hasExternalNavOrSonificationPlaybackFromOtherUid()) {
                         long now = android.os.SystemClock.uptimeMillis();
@@ -735,6 +832,82 @@ public class K706RadioManager extends IRadioServiceAPI.Stub {
     // En K706 el sistema puede forzar MUTE_EQ + SetChannel(4) tras un LOSS.
     // La app debe reintentar recuperar canal FM si el usuario "quiere FM".
     private boolean mUserWantsFmAudio = false;
+    /** El usuario ha silenciado la radio (botón de mute de la app). */
+    private volatile boolean mUserMuted = false;
+    // Llamadas: ¿sonaba la FM antes de la llamada? Se captura una sola vez por llamada.
+    private volatile boolean mFmWasOnBeforeCall = false;
+    private volatile boolean mCallCaptured = false;
+    /** Quién abrió la llamada actual: "TELEFONIA" (listener) o "MODO_AUDIO" (vigilante). */
+    private volatile String mCallOrigin = null;
+    /** Otra app se quedó el audio (AUDIOFOCUS_LOSS permanente): la FM no vuelve sola hasta acción del usuario. */
+    private volatile boolean mFmYieldedToOtherApp = false;
+    /** Para no inundar el log del heartbeat: un aviso por cesión. */
+    private volatile boolean mFmYieldBlockLogged = false;
+    /** Tras perder el foco por voz/llamada, la FM no vuelve sola hasta que Android lo devuelve. */
+    private final K706VoiceHoldPolicy mVoiceHold = new K706VoiceHoldPolicy();
+    /** Un aviso de log por cada onVoiceLoss. */
+    private volatile boolean mVoiceHoldLogged = false;
+    private final K706CallModeTracker mCallModeTracker = new K706CallModeTracker();
+    private boolean mCallModeWatching = false;
+    private static final long CALL_MODE_POLL_MS = 500L;
+    private final Runnable mCallModeWatchRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (!mCallModeWatching) return;
+            if (mClosed || mAudioManager == null) {
+                mCallModeWatching = false;
+                return;
+            }
+            final int mode = mAudioManager.getMode();
+            final int ev = mCallModeTracker.onSample(mode, android.os.SystemClock.uptimeMillis());
+            if (ev == K706CallModeTracker.EVENT_CALL_START) {
+                if (!mCallCaptured) {
+                    onCallStarted("MODO_AUDIO", mode);
+                }
+            } else if (ev == K706CallModeTracker.EVENT_CALL_END) {
+                // Si la abrió la telefonía, la cierra el listener
+                if ("MODO_AUDIO".equals(mCallOrigin)) {
+                    onCallEnded("MODO_AUDIO");
+                }
+            }
+            if (!mCallModeTracker.shouldKeepWatching(android.os.SystemClock.uptimeMillis())) {
+                mCallModeWatching = false;
+                if (!mCallModeTracker.hasCallStarted()) {
+                    RadioActivityFileLogger.logBasic(mContext, "K706_CALL", "fin vigilancia sin llamada");
+                }
+                return;
+            }
+            mAudioRecoveryHandler.postDelayed(this, CALL_MODE_POLL_MS);
+        }
+    };
+
+    /** Vigila el modo de audio (hilo principal) para detectar llamadas sin SIM (Bluetooth). */
+    private void startCallModeWatch(final String motivo) {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            mAudioRecoveryHandler.post(() -> startCallModeWatch(motivo));
+            return;
+        }
+        if (mClosed || mAudioManager == null || mCallModeWatching) return;
+        mCallModeWatching = true;
+        mCallModeTracker.startWatch(android.os.SystemClock.uptimeMillis());
+        RadioActivityFileLogger.logBasic(mContext, "K706_CALL",
+                "vigilando modo de audio (" + motivo + ") modo=" + mAudioManager.getMode());
+        mAudioRecoveryHandler.removeCallbacks(mCallModeWatchRunnable);
+        mAudioRecoveryHandler.postDelayed(mCallModeWatchRunnable, CALL_MODE_POLL_MS);
+    }
+
+    private void stopCallModeWatch() {
+        mCallModeWatching = false;
+        mAudioRecoveryHandler.removeCallbacks(mCallModeWatchRunnable);
+        mCallModeTracker.reset();
+    }
+    private volatile boolean mFmOnAtLastFocusLoss = false;
+    private volatile long mLastFocusLossUptimeMs = 0L;
+
+    /** La FM está sonando de verdad ahora mismo (activa, sin mute de usuario y sin streaming). */
+    private boolean isFmAudibleNow() {
+        return mIsRadioActive && !mUserMuted && !mIsOnlineStreamingActive;
+    }
     /**
      * Indicador legado / diagnóstico (TICK). La agresividad real la frenan {@code isMusicActive()},
      * {@link #isOtherAudioCompetingForMux()} y canal 4 + media en {@link #checkAndRecoverAudio()}.
@@ -751,6 +924,8 @@ public class K706RadioManager extends IRadioServiceAPI.Stub {
             if (!mUserWantsFmAudio) return;
             if (mIsOnlineStreamingActive) return;
             if (mIsInCall) return;
+            // Llamada/voz con el foco: no reintentar; al soltarlo, GAIN recupera la FM
+            if (!mVoiceHold.canImplicitRecover()) return;
             
             // Si ya estamos activos, no martilleamos el MCU.
             if (mIsRadioActive) return;
@@ -830,9 +1005,19 @@ public class K706RadioManager extends IRadioServiceAPI.Stub {
             public void onAudioFocusChange(int focusChange) {
                 Log.d(TAG, "onAudioFocusChange: " + focusChange);
                 persistLastFrameworkFocusChange(focusChange);
+                if (!mIsInCall && (focusChange == AudioManager.AUDIOFOCUS_LOSS
+                        || focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT
+                        || focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK)) {
+                    final long nowLoss = android.os.SystemClock.uptimeMillis();
+                    // Dos pérdidas seguidas (DUCK + TRANSIENT): la segunda no debe borrar que la FM sonaba
+                    final boolean burst = mFmOnAtLastFocusLoss && (nowLoss - mLastFocusLossUptimeMs) < 3000L;
+                    mFmOnAtLastFocusLoss = burst || isFmAudibleNow();
+                    mLastFocusLossUptimeMs = nowLoss;
+                }
                 switch (focusChange) {
                     case AudioManager.AUDIOFOCUS_LOSS:
                         Log.d(TAG, "--->>onAudioFocusChange()  ----AUDIOFOCUS_LOSS----");
+                        startCallModeWatch("LOSS");
                         broadcastOemFocus(EVENT_LOSS);
                         if (mIsOnlineStreamingActive) {
                             Log.d(TAG, "onAudioFocusChange(LOSS): Ignorando mute porque el Streaming Online está activo");
@@ -857,6 +1042,11 @@ public class K706RadioManager extends IRadioServiceAPI.Stub {
                             Log.d(TAG, "onAudioFocusChange(LOSS): Ignorado (startup/espurio). mIsRadioActive=false");
                             break;
                         }
+                        // Otra app se queda el audio: la FM no vuelve sola hasta que el usuario lo pida
+                        mFmYieldedToOtherApp = true;
+                        mFmYieldBlockLogged = false;
+                        RadioActivityFileLogger.logBasic(mContext, "K706_CHAN",
+                                "foco perdido para otra app: la FM no vuelve sola");
                         try {
                             // Secuencia de salida segura
                             mWasRadioActiveBeforeFocusLoss = mIsRadioActive;
@@ -892,6 +1082,7 @@ public class K706RadioManager extends IRadioServiceAPI.Stub {
                     case AudioManager.AUDIOFOCUS_LOSS_TRANSIENT:
                     case AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK:
                         Log.d(TAG, "--->>onAudioFocusChange()  ----AUDIOFOCUS_LOSS_TRANSIENT (" + focusChange + ")----");
+                        startCallModeWatch("LOSS_T");
                         // OEM parity: distinguir DUCK (-3) de TRANSIENT (-2).
                         if (focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK) {
                             // DUCK: mute OEM; además abandon si aún creíamos tener foco (Zlink/Maps a veces solo mandan -3).
@@ -922,19 +1113,17 @@ public class K706RadioManager extends IRadioServiceAPI.Stub {
                             Log.d(TAG, "onAudioFocusChange(LOSS_T): Ignorado (startup/espurio). mIsRadioActive=false");
                             break;
                         }
-                        // Soltar registro de foco mientras el flag sigue true; si ya pusimos false, abandon no hace nada.
-                        try {
-                            abandonAudioFocus();
-                        } catch (Exception e) {
-                            Log.w(TAG, "LOSS_T: abandonAudioFocus falló", e);
-                        }
-                        mIsAudioFocusHeld = false;
-
                         // V17.0: Música/NAV por APLAY vs llamada GSM vs sesión de voz AA (sin IDLE telefónico).
                         // AA a menudo imita llamada en LOSS_T; si marcamos mIsInCall sin GSM, el heartbeat y
                         // AutoRecovery no recuperan FM al terminar la indicación (mIsInCall bloqueaba).
                         final String lossTBranch;
-                        if (mAudioManager.isMusicActive() || isOtherAudioCompetingForMux()) {
+                        final int lossTAudioMode = mAudioManager.getMode();
+                        if (K706CallModeTracker.isCallMode(lossTAudioMode)) {
+                            // Llamada por Bluetooth (sin SIM): el modo de audio del sistema es de llamada
+                            mIsInCall = true;
+                            mIsTransientFocusLoss = false;
+                            lossTBranch = "CALL_AUDIO_MODE";
+                        } else if (mAudioManager.isMusicActive() || isOtherAudioCompetingForMux()) {
                             mIsTransientFocusLoss = true;
                             mIsInCall = false;
                             lossTBranch = "TRANSIENT_MEDIA";
@@ -947,7 +1136,24 @@ public class K706RadioManager extends IRadioServiceAPI.Stub {
                             mIsInCall = false;
                             lossTBranch = "VOICE_SESSION_AA_OR_TTS";
                         }
-                        RadioActivityFileLogger.logMedium(mContext, "LOSS_T", lossTBranch);
+                        String lossTExtra = "";
+                        if ("TRANSIENT_MEDIA".equals(lossTBranch)) {
+                            // Música: comportamiento antiguo. Soltar registro de foco mientras el flag sigue true.
+                            try {
+                                abandonAudioFocus();
+                            } catch (Exception e) {
+                                Log.w(TAG, "LOSS_T: abandonAudioFocus falló", e);
+                            }
+                        } else {
+                            // Llamada/voz: NO abandonar el foco, así Android nos manda GAIN cuando lo suelten
+                            final long nowVoice = android.os.SystemClock.uptimeMillis();
+                            mVoiceHold.onVoiceLoss(nowVoice);
+                            mVoiceHoldLogged = false;
+                            lossTExtra = " espera=hasta GAIN";
+                        }
+                        mIsAudioFocusHeld = false;
+                        RadioActivityFileLogger.logMedium(mContext, "LOSS_T",
+                                lossTBranch + " modoAudio=" + lossTAudioMode + lossTExtra);
 
                         try {
                             mWasRadioActiveBeforeFocusLoss = mIsRadioActive;
@@ -971,6 +1177,9 @@ public class K706RadioManager extends IRadioServiceAPI.Stub {
                     case AudioManager.AUDIOFOCUS_GAIN:
                         Log.d(TAG, "--->>onAudioFocusChange()  ----AUDIOFOCUS_GAIN----");
                         mAllowImplicitFmRecoverFromPoll = true;
+                        mFmYieldedToOtherApp = false;
+                        mFmYieldBlockLogged = false;
+                        mVoiceHold.reset();
                         cancelRecoverAfterAaNavPlayback();
                         mMuxSuspendedForAaNavPlaybackOnly = false;
                         mAaNavMuxSuspendUptimeMs = 0L;
@@ -1014,6 +1223,12 @@ public class K706RadioManager extends IRadioServiceAPI.Stub {
                             break;
                         }
 
+                        // Sin FM previa (p. ej. foco pedido solo para los mandos) no hay nada que recuperar:
+                        // antes, al colgar una llamada por Bluetooth, la FM arrancaba aunque estuviera parada.
+                        if (!mUserWantsFmAudio && !mIsRadioActive) {
+                            RadioActivityFileLogger.logBasic(mContext, "K706_CHAN", "GAIN sin FM previa: no se recupera");
+                            break;
+                        }
                         // Fallback: recuperación inmediata de canal (BT/edge cases)
                         enforceAudioChannelRecovery();
                         break;
@@ -1045,6 +1260,8 @@ public class K706RadioManager extends IRadioServiceAPI.Stub {
             sb.append(" pauseT=").append(mPausedByTransientLossOfFocus);
             sb.append(" radio=").append(mIsRadioActive);
             sb.append(" wantFm=").append(mUserWantsFmAudio);
+            sb.append(" yielded=").append(mFmYieldedToOtherApp);
+            sb.append(" hold=").append(mVoiceHold.heldMs(android.os.SystemClock.uptimeMillis()));
             sb.append(" muxAa=").append(mMuxSuspendedForAaNavPlaybackOnly);
             sb.append(" implRec=").append(mAllowImplicitFmRecoverFromPoll);
             sb.append(" stream=").append(mIsOnlineStreamingActive);
@@ -1124,45 +1341,10 @@ public class K706RadioManager extends IRadioServiceAPI.Stub {
                         switch (state) {
                             case android.telephony.TelephonyManager.CALL_STATE_RINGING:
                             case android.telephony.TelephonyManager.CALL_STATE_OFFHOOK:
-                                if (!mIsInCall) {
-                                    mIsInCall = true;
-                                    mIsTransientFocusLoss = false;
-                                    mIsRadioActive = false;
-                                    Log.d(TAG, "📞 Llamada detectada - silenciando radio FM");
-                                    try {
-                                        setMute(true);
-                                        if (mSetChannel != null && mMcuManager != null) {
-                                            mSetChannel.invoke(mMcuManager, (byte) 4);
-                                            Log.d(TAG, "📞 RPC_SetChannel(4) - canal FM liberado");
-                                        }
-                                        setMute(false);
-                                    } catch (Exception e) {
-                                        Log.e(TAG, "Error silenciando radio en llamada", e);
-                                    }
-                                }
+                                onCallStarted("TELEFONIA", state);
                                 break;
                             case android.telephony.TelephonyManager.CALL_STATE_IDLE:
-                                if (mIsInCall) {
-                                    mIsInCall = false;
-                                    Log.d(TAG, "📞 Llamada finalizada - restaurando radio FM");
-                                    new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
-                                        try {
-                                            if (mSetChannel != null && mMcuManager != null) {
-                                                mSetChannel.invoke(mMcuManager, (byte) 2);
-                                                Log.d(TAG, "📞 RPC_SetChannel(2) - canal FM recuperado");
-                                            }
-                                            setAudioParams(true);
-                                            setMute(false);
-                                            mUserWantsFmAudio = true;
-                                            try {
-                                                requestPlayAudio();
-                                            } catch (RemoteException ignored) {
-                                            }
-                                        } catch (Exception e) {
-                                            Log.e(TAG, "Error restaurando radio tras llamada", e);
-                                        }
-                                    }, 800);
-                                }
+                                onCallEnded("TELEFONIA");
                                 break;
                             default:
                                 break;
@@ -1175,6 +1357,105 @@ public class K706RadioManager extends IRadioServiceAPI.Stub {
             Log.d(TAG, "PhoneStateListener registrado (silencio FM en llamadas)");
         } catch (Exception e) {
             Log.e(TAG, "registerPhoneStateListenerIfPermitted", e);
+        }
+    }
+
+    /** Inicio de llamada (listener de telefonía o vigilante del modo de audio). Siempre en el hilo principal. */
+    private void onCallStarted(final String origen, final int state) {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            mAudioRecoveryHandler.post(() -> onCallStarted(origen, state));
+            return;
+        }
+        // Captura única por llamada (el foco puede haber puesto ya mIsInCall)
+        if (!mCallCaptured) {
+            mCallCaptured = true;
+            mCallOrigin = origen;
+            boolean recentLoss = mFmOnAtLastFocusLoss
+                    && (android.os.SystemClock.uptimeMillis() - mLastFocusLossUptimeMs) < 3000L;
+            mFmWasOnBeforeCall = !mIsOnlineStreamingActive && !mFmYieldedToOtherApp
+                    && (isFmAudibleNow() || recentLoss);
+            RadioActivityFileLogger.logBasic(mContext, "K706_CALL",
+                    "inicio state=" + state + " fmAudible=" + isFmAudibleNow()
+                            + " perdidaFocusReciente=" + recentLoss
+                            + " streaming=" + mIsOnlineStreamingActive
+                            + " -> restaurarAlColgar=" + mFmWasOnBeforeCall
+                            + " origen=" + origen
+                            + " modoAudio=" + (mAudioManager != null ? mAudioManager.getMode() : -1));
+        }
+        if (!mIsInCall) {
+            mIsInCall = true;
+            mIsTransientFocusLoss = false;
+            mIsRadioActive = false;
+            Log.d(TAG, "📞 Llamada detectada - silenciando radio FM");
+            // Con streaming activo la app de llamadas ya gestiona el foco: no tocar mute/canal
+            if (!mIsOnlineStreamingActive) {
+                try {
+                    setMute(true);
+                    if (mSetChannel != null && mMcuManager != null) {
+                        mSetChannel.invoke(mMcuManager, (byte) 4);
+                        Log.d(TAG, "📞 RPC_SetChannel(4) - canal FM liberado");
+                    }
+                    setMute(false);
+                } catch (Exception e) {
+                    Log.e(TAG, "Error silenciando radio en llamada", e);
+                }
+            }
+        }
+    }
+
+    /** Fin de llamada (listener de telefonía o vigilante del modo de audio). Siempre en el hilo principal. */
+    private void onCallEnded(final String origen) {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            mAudioRecoveryHandler.post(() -> onCallEnded(origen));
+            return;
+        }
+        // Android llama a IDLE al registrar el listener: entonces no se hace nada
+        if (mCallCaptured || mIsInCall) {
+            final boolean restore = mFmWasOnBeforeCall;
+            mCallCaptured = false;
+            mIsInCall = false;
+            mFmWasOnBeforeCall = false;
+            mCallOrigin = null;
+            mVoiceHold.reset();
+            RadioActivityFileLogger.logBasic(mContext, "K706_CALL",
+                    "fin -> " + (restore ? "restaurar FM" : "no tocar nada") + " origen=" + origen);
+            if (restore) {
+                Log.d(TAG, "📞 Llamada finalizada - restaurando radio FM");
+                new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+                    if (mClosed || mIsOnlineStreamingActive || mIsInCall) return;
+                    // Se evalúa al restaurar: si otra app tiene el audio, la FM no se impone
+                    final String motivo;
+                    if (mFmYieldedToOtherApp) {
+                        motivo = "FM cedida a otra app";
+                    } else if (mAudioManager != null && mAudioManager.isMusicActive()) {
+                        motivo = "hay música activa";
+                    } else if (isOtherAudioCompetingForMux()) {
+                        motivo = "otro audio compite por el mux";
+                    } else {
+                        motivo = null;
+                    }
+                    if (motivo != null) {
+                        RadioActivityFileLogger.logBasic(mContext, "K706_CALL",
+                                "fin -> no restaurar FM (motivo=" + motivo + ")");
+                        return;
+                    }
+                    try {
+                        if (mSetChannel != null && mMcuManager != null) {
+                            mSetChannel.invoke(mMcuManager, (byte) 2);
+                            Log.d(TAG, "📞 RPC_SetChannel(2) - canal FM recuperado");
+                        }
+                        setAudioParams(true);
+                        setMute(false);
+                        mUserWantsFmAudio = true;
+                        try {
+                            requestPlayAudio();
+                        } catch (RemoteException ignored) {
+                        }
+                    } catch (Exception e) {
+                        Log.e(TAG, "Error restaurando radio tras llamada", e);
+                    }
+                }, 800);
+            }
         }
     }
 
@@ -1280,6 +1561,20 @@ public class K706RadioManager extends IRadioServiceAPI.Stub {
 
             if (binder == null) {
                 Log.e(TAG, "Failed to get mcu_service binder");
+                scheduleMcuReconnect();
+                return;
+            }
+            // Enlace de muerte (si el servicio ya murió lanza RemoteException)
+            try {
+                if (mMcuBinder != null && mMcuBinder != binder) {
+                    try { mMcuBinder.unlinkToDeath(mMcuDeathRecipient, 0); } catch (Exception ignored) {}
+                }
+                binder.linkToDeath(mMcuDeathRecipient, 0);
+                mMcuBinder = binder;
+            } catch (RemoteException re) {
+                Log.w(TAG, "initMcuConnection: servicio MCU ya muerto, se reintenta", re);
+                mMcuBinder = null;
+                scheduleMcuReconnect();
                 return;
             }
             // 2. Get IMcuManager Interface
@@ -1368,9 +1663,11 @@ public class K706RadioManager extends IRadioServiceAPI.Stub {
 
             // V24.9: activar watchdog tras una conexión MCU válida
             armMcuWatchdog();
+            mMcuReconnectAttempts = 0;
 
         } catch (Exception e) {
             Log.e(TAG, "Error initializing McuManager", e);
+            if (mMcuManager == null) scheduleMcuReconnect();
         }
     }
 
@@ -1523,6 +1820,7 @@ public class K706RadioManager extends IRadioServiceAPI.Stub {
     // ==========================================
 
     private void handleMcuData(byte[] data) {
+        if (mClosed) return;
         if (data == null || data.length == 0) return;
 
         // V24.9: si llegan callbacks, el listener está vivo.
@@ -1613,22 +1911,26 @@ public class K706RadioManager extends IRadioServiceAPI.Stub {
                 case 0xB8: // RDS PS Preset List (Research)
                     Log.d(TAG, "MCU[0xB8] PS Preset List RAW: " + bytesToHex(data));
                     break;
-                case 0x41: // 🔬 Telemetría de señal (RSSI/SNR)
-                    mLastSignalData = data.clone();
-                    handleSignalQuality(data);
+                case 0x41: // En la radio original es CANBUS (no señal): solo registro de diagnóstico
+                    if (mCanbusLogCount < 20) {
+                        mCanbusLogCount++;
+                        RadioActivityFileLogger.logMedium(mContext, "K706_CAR", "0x41 " + bytesToHex(data));
+                    }
                     break;
-                case 0x22: // 🚗 V24.5: Lights status (01=ON, 00=OFF)
+                case 0x22: // 🚗 Luces: en la radio OEM 00=ON, 01=OFF (se invierte en MainActivity)
                     if (data.length > 1) {
                         int lights = data[1] & 0xFF;
                         fireEvent(122, String.valueOf(lights));
-                        Log.d(TAG, "🚗 MCU[0x22] LIGHTS: " + (lights == 1 ? "ON" : "OFF"));
+                        Log.d(TAG, "🚗 MCU[0x22] LIGHTS raw=" + lights + " (OEM: 0=ON, 1=OFF)");
+                        RadioActivityFileLogger.logBasic(mContext, "K706_CAR", "0x22 raw=" + lights);
                     }
                     break;
-                case 0x23: // 🚗 V24.5: Reverse gear status (01=ON, 00=OFF)
+                case 0x23: // 🚗 Freno de mano en la radio original (1 = puesto), NO marcha atrás
                     if (data.length > 1) {
-                        int reverse = data[1] & 0xFF;
-                        fireEvent(123, String.valueOf(reverse));
-                        Log.d(TAG, "🚗 MCU[0x23] REVERSE: " + (reverse == 1 ? "ACTIVE" : "INACTIVE"));
+                        int handbrake = data[1] & 0xFF;
+                        fireEvent(124, String.valueOf(handbrake));
+                        Log.d(TAG, "🚗 MCU[0x23] HANDBRAKE: " + (handbrake == 1 ? "PUESTO" : "QUITADO"));
+                        RadioActivityFileLogger.logBasic(mContext, "K706_CAR", "0x23 raw=" + handbrake);
                     }
                     break;
                 case 0x24: // 🚗 V24.5: ACC status (01=ON, 00=OFF)
@@ -1636,6 +1938,7 @@ public class K706RadioManager extends IRadioServiceAPI.Stub {
                         int acc = data[1] & 0xFF;
                         fireEvent(125, String.valueOf(acc));
                         Log.d(TAG, "🚗 MCU[0x24] ACC: " + (acc == 1 ? "ON" : "OFF"));
+                        RadioActivityFileLogger.logBasic(mContext, "K706_CAR", "0x24 raw=" + acc);
                     }
                     break;
                 case 0x29: // V13.1: Heartbeat silencioso del MCU (29 6D)
@@ -1717,40 +2020,18 @@ public class K706RadioManager extends IRadioServiceAPI.Stub {
     }
 
     private void handlePresetList(byte[] data) {
-        // V7.2: CONFIRMADO por logcat:
-        // Formato 0xB1: [B1, band, presetIdx, freq1_hi, freq1_lo, freq2_hi, freq2_lo, ...]
+        // Formato 0xB1: [B1, banda, idxMemoria, frecActualHi, frecActualLo, 6 memorias x 2 bytes]
         // Ejemplo real: [B1 00 05 24 04 22 38 22 CE 23 32 23 AA 24 04 24 68]
-        //   band=0 (FM1), presetIdx=5 (actual)
-        //   Presets: 0x2404=9220(92.2), 0x2238=8760(87.6), 0x22CE=8910(89.1), etc.
-        // Frecuencias en Big-Endian, formato ×100 (9220 = 92.20 MHz)
-        if (data.length < 5) return;
-        
+        //   bytes 3-4 = frecuencia ACTUAL (0x2404 = 9220 = 92.20 MHz, big-endian ×100);
+        //   las 6 memorias van después (idxMemoria solo indica cuál está seleccionada).
+        int currentFreq = K706Frames.presetListFreq(data);
+        if (currentFreq < 0) return;
+
         int band = data[1] & 0xFF;
         int presetIdx = data[2] & 0xFF;
-        
-        // La frecuencia ACTUAL es la que está en la posición presetIdx
-        // Cada frecuencia ocupa 2 bytes a partir de byte[3]
-        // freq[0] = bytes[3..4], freq[1] = bytes[5..6], ...
-        // freq[presetIdx] = bytes[3 + presetIdx*2 .. 4 + presetIdx*2]
-        
-        // Extraer frecuencia actual
-        int freqOffset = 3 + presetIdx * 2;
-        int currentFreq = -1;
-        if (freqOffset + 1 < data.length) {
-            int hi = data[freqOffset] & 0xFF;
-            int lo = data[freqOffset + 1] & 0xFF;
-            currentFreq = (hi << 8) | lo; // Big-Endian ×100
-        }
-        
-        // También extraer la primera frecuencia como backup
-        int firstFreqHi = data[3] & 0xFF;
-        int firstFreqLo = data[4] & 0xFF;
-        int firstFreq = (firstFreqHi << 8) | firstFreqLo;
-        
-        Log.d(TAG, "PresetList: band=" + band + " presetIdx=" + presetIdx + 
-                    " currentFreq=" + currentFreq + " firstFreq=" + firstFreq +
-                    " (offset=" + freqOffset + ")");
-        
+
+        Log.d(TAG, "PresetList: band=" + band + " presetIdx=" + presetIdx + " currentFreq=" + currentFreq);
+
         // V9.4d: NO actualizar mCurrentBand desde 0xB1.
         // La MCU siempre reporta band=0 (FM1) en el preset list,
         // lo que causaba el reset a FM1 al hacer Seek.
@@ -1758,24 +2039,15 @@ public class K706RadioManager extends IRadioServiceAPI.Stub {
         Log.d(TAG, "PresetList: band reportada=" + band + " (ignorada, mCurrentBand=" + mCurrentBand + ")");
         
         // Actualizar frecuencia (normalizar de ×100 a ×1000 para OpenRadioFM)
-        if (currentFreq > 0 && isValidFreqMcu(currentFreq)) {
+        if (isValidFreqMcu(currentFreq)) {
             updateFrequency(currentFreq);
-        } else if (isValidFreqMcu(firstFreq)) {
-            updateFrequency(firstFreq);
         }
     }
 
     private void handleRdsPs(byte[] data) {
-        if (data.length < 3) return;
         try {
-            // El offset del nombre PS varía. Probar desde byte 1.
-            int startOffset = 1;
-            int maxLen = Math.min(8, data.length - startOffset);
-            if (maxLen <= 0) return;
-            
-            String psName = new String(data, startOffset, maxLen, "UTF-8").trim(); 
-            psName = psName.replaceAll("[^\\x20-\\x7E]", "");
-            
+            String psName = K706Frames.ps(data);
+            RadioActivityFileLogger.logMedium(mContext, "K706_RDS", "B6 " + bytesToHex(data) + " -> " + psName);
             if (!psName.isEmpty()) {
                 Log.d(TAG, "RDS PS: '" + psName + "'");
                 fireEvent(103, psName); // PS Name = 103
@@ -1786,32 +2058,12 @@ public class K706RadioManager extends IRadioServiceAPI.Stub {
     }
 
     private void handleRdsRt(byte[] data) {
-        if (data.length <= 1) return;
         try {
-            // V9.1: Logging extendido para depurar Radio Text
-            // A veces el RadioText viene precedido por un flag o offset extra.
-            String rtRaw = new String(data, 1, data.length - 1, "ISO-8859-1");
-            Log.d(TAG, "RDS RT Try(1): '" + rtRaw + "'");
-            
-            // Usualmente RT empieza en el offset 1 o offset 2 en los sistemas chinos (0xB7 0x01 [Texto])
-            int startOffset = 1;
-            
-            // Check if byte 1 is just a length or status, and text starts at 2
-            if (data.length > 2 && data[1] < 10) {
-                startOffset = 2; // skip status/length byte
-            }
-            
-            int len = data.length - startOffset;
-            if (len > 0) {
-                String rtText = new String(data, startOffset, len, "ISO-8859-1");
-                rtText = rtText.replace('\u0000', ' ').trim();
-                rtText = rtText.replaceAll("[\\p{Cntrl}&&[^\\r\\n\\t]]", " ");
-                rtText = rtText.replaceAll("\\s{2,}", " ").trim();
-                
-                if (!rtText.isEmpty() && !rtText.equals("               ")) {
-                    Log.d(TAG, "RDS RT Extracted: '" + rtText + "'");
-                    fireEvent(104, rtText); // RT Text = 104
-                }
+            String rtText = K706Frames.rt(data);
+            RadioActivityFileLogger.logMedium(mContext, "K706_RDS", "B7 " + bytesToHex(data) + " -> " + rtText);
+            if (!rtText.isEmpty()) {
+                Log.d(TAG, "RDS RT Extracted: '" + rtText + "'");
+                fireEvent(104, rtText); // RT Text = 104
             }
         } catch (Exception e) {
             Log.e(TAG, "Error parsing RDS RT", e);
@@ -1836,25 +2088,6 @@ public class K706RadioManager extends IRadioServiceAPI.Stub {
         return checked >= 6 && printable >= (checked * 3) / 4;
     }
     
-    /**
-     * V7.2e: Procesa datos de calidad de señal (0x41)
-     * data[1] = RSSI (0-100 aprox)
-     * data[2] = SNR / Quality
-     */
-    private void handleSignalQuality(byte[] data) {
-        if (data.length < 3) return;
-        
-        int rssi = data[1] & 0xFF; // Fuerza de señal
-        int snr  = data[2] & 0xFF; // Calidad / Relación señal-ruido
-        
-        // Enviar a la UI para pintar barras de colores
-        // 120 -> RSSI, 121 -> SNR/Quality
-        fireEvent(120, String.valueOf(rssi));
-        fireEvent(121, String.valueOf(snr));
-        
-        Log.d(TAG, "Telemetry 0x41 -> RSSI: " + rssi + " | SNR: " + snr);
-    }
-
     // V7.1: Helper para enviar eventos al callback de forma segura
     private void fireEvent(int code, String data) {
         if (mCallback != null) {
@@ -1951,7 +2184,8 @@ public class K706RadioManager extends IRadioServiceAPI.Stub {
         return sb.toString();
     }
 
-    // V15.7: Getter para el Diálogo de Ingeniería
+    // V15.7: Getter para el Diálogo de Ingeniería.
+    // 0x41 en la radio original es CANBUS, no señal: ya no se guarda y devuelve siempre null.
     public byte[] getLastSignalData() {
         return mLastSignalData;
     }
@@ -2177,6 +2411,8 @@ public class K706RadioManager extends IRadioServiceAPI.Stub {
 
     public void closeDevice() throws RemoteException {
         Log.d(TAG, "Cerrando radio FM y restaurando contexto de audio");
+        mClosed = true;
+        stopCallModeWatch();
 
         // Evitar reasserts mientras cerramos todo.
         disarmMcuWatchdog();
@@ -2196,6 +2432,14 @@ public class K706RadioManager extends IRadioServiceAPI.Stub {
                 Log.w(TAG, "closeDevice: unregisterMediaButtonEventReceiver falló", e);
             }
         }
+        // Dejar de escuchar al MCU, cancelar reconexión y quitar el enlace de muerte
+        unregisterPreviousMcuListener();
+        mAudioRecoveryHandler.removeCallbacks(mMcuReconnectRunnable);
+        IBinder mcuBinder = mMcuBinder;
+        if (mcuBinder != null) {
+            try { mcuBinder.unlinkToDeath(mMcuDeathRecipient, 0); } catch (Exception ignored) {}
+        }
+        RadioActivityFileLogger.logBasic(mContext, "K706_MCU", "closeDevice: escucha quitada");
     }
 
     private void requestAudioFocus() {
@@ -2227,6 +2471,7 @@ public class K706RadioManager extends IRadioServiceAPI.Stub {
                 int result = mAudioManager.requestAudioFocus(mAudioFocusRequest);
                 if (result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
                     mIsAudioFocusHeld = true;
+                    mVoiceHold.reset();
                     Log.d(TAG, "Audio Focus Granted (API 26+)");
                 } else {
                     Log.w(TAG, "Audio Focus Failed (API 26+)");
@@ -2236,6 +2481,7 @@ public class K706RadioManager extends IRadioServiceAPI.Stub {
                         AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN);
                 if (result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
                     mIsAudioFocusHeld = true;
+                    mVoiceHold.reset();
                     Log.d(TAG, "Audio Focus Granted (Legacy)");
                 } else {
                     Log.w(TAG, "Audio Focus Failed (Legacy)");
@@ -2322,6 +2568,7 @@ public class K706RadioManager extends IRadioServiceAPI.Stub {
      * En K706 el framework suele aplicar SetChannel(2) rápidamente tras requestAudioFocus.
      */
     private void startFmAudioSequence(boolean fast) {
+        ensureMcuLink();
         Log.d(TAG, "=== INICIO SECUENCIA AUDIO FM V7.2d ===");
 
         // 1. Silenciar primero (omitir si fast + ya en FM: evita micro-corte audible cuando
@@ -2360,7 +2607,12 @@ public class K706RadioManager extends IRadioServiceAPI.Stub {
         // 3. Pedir foco de audio ANTES de SetChannel
         // Esto es CRÍTICO: el framework (PID 4140) responde al AudioFocus
         // llamando RPC_SetChannel(2) automáticamente si la radio area está activa
+        final boolean focusHeldBefore = mIsAudioFocusHeld;
+        final int chanBefore = readMcuChannel();
         requestAudioFocus();
+        final int chanAfter = readMcuChannel();
+        RadioActivityFileLogger.logBasic(mContext, "K706_CHAN", "fast=" + fast + " focoPrevio=" + focusHeldBefore
+                + " canalAntes=" + chanBefore + " canalDespues=" + chanAfter);
         Log.d(TAG, "[3/7] requestAudioFocus - PID 4140 debería responder con SetChannel(2)");
 
         // 4. Esperar un poco para que PID 4140 procese el AudioFocus y llame SetChannel(2) por nosotros.
@@ -2773,6 +3025,10 @@ public class K706RadioManager extends IRadioServiceAPI.Stub {
 
     @Override
     public boolean requestPlayAudio() throws RemoteException {
+        // Acción del usuario (o restauración tras llamada que sí procede): la FM vuelve a ser nuestra
+        mFmYieldedToOtherApp = false;
+        mFmYieldBlockLogged = false;
+        mVoiceHold.reset();
         // V17.0: Limpiar estados de interrupcion al forzar play
         mIsInCall = false;
         mIsTransientFocusLoss = false;
@@ -2807,11 +3063,30 @@ public class K706RadioManager extends IRadioServiceAPI.Stub {
         }
     }
 
+    /** Lee RPC_GetChannel; -1 si no disponible o falla (solo diagnóstico). */
+    private int readMcuChannel() {
+        if (mMcuManager == null || mGetChannel == null) return -1;
+        try {
+            return ((Number) mGetChannel.invoke(mMcuManager)).intValue();
+        } catch (Exception e) {
+            return -1;
+        }
+    }
+
+    /** Mute pedido por el usuario (no el interno del manager); lo usa K706Engine.setMute. */
+    public void setUserMuted(boolean muted) {
+        mUserMuted = muted;
+    }
+
     public void setMute(boolean mute) throws RemoteException {
         // V7.2e: Independencia total: Usamos únicamente el método RPC_SetVolumeMute del mcu_service
         // para asegurar el silencio a nivel de amplificador de hardware.
         if (mSetMute == null) {
             Log.w(TAG, "setMute: mSetMute is null (McuService NOT ready)");
+            return;
+        }
+        if (mMcuManager == null) {
+            Log.w(TAG, "setMute: mMcuManager null (servicio MCU caído)");
             return;
         }
         try {
@@ -2984,6 +3259,26 @@ public class K706RadioManager extends IRadioServiceAPI.Stub {
         enforceAudioChannelRecovery();
     }
 
+    /**
+     * Recupera la FM tras desconectar Bluetooth, solo si procede. Devuelve true si se intentó recuperar.
+     */
+    public boolean recoverFmAfterBluetooth() {
+        String motivo = null;
+        if (mClosed) motivo = "cerrado";
+        else if (mIsOnlineStreamingActive) motivo = "streaming";
+        else if (mIsInCall) motivo = "en llamada";
+        else if (mUserMuted) motivo = "mute de usuario";
+        else if (!mUserWantsFmAudio) motivo = "el usuario no quiere FM";
+        else if (mAudioManager != null && mAudioManager.isMusicActive()) motivo = "otra música activa";
+        if (motivo != null) {
+            RadioActivityFileLogger.logBasic(mContext, "K706_BT", "recuperación omitida: " + motivo);
+            return false;
+        }
+        RadioActivityFileLogger.logBasic(mContext, "K706_BT", "recuperando FM tras Bluetooth");
+        enforceAudioChannelRecovery();
+        return true;
+    }
+
     // V9.9: Hack for Bluetooth recovery. The system's MediaFocusControl "steals" the audio channel
     // but never gives it back to us via normal OnAudioFocusChange because it uses an OEM "abandonCustomAudioFocus"
     public void enforceAudioChannelRecovery() {
@@ -2991,6 +3286,7 @@ public class K706RadioManager extends IRadioServiceAPI.Stub {
             Log.d(TAG, "enforceAudioChannelRecovery: omitido (streaming online activo)");
             return;
         }
+        ensureMcuLink();
         Log.d(TAG, "enforceAudioChannelRecovery: Forzando SetChannel(2) tras desconexión BT");
         try {
             // Si el MCU ya reporta FM (2), no repetir la secuencia completa: su primer paso es
@@ -3056,7 +3352,14 @@ public class K706RadioManager extends IRadioServiceAPI.Stub {
     // V9.9: Heartbeat agresivo para evitar que MediaFocusControl o la Marcha Atrás nos roben el audio
     private void checkAndRecoverAudio() {
         if (mGetChannel == null || mSetChannel == null || mMcuManager == null) return;
-        
+
+        // Teléfono en modo llamada (p. ej. Bluetooth sin SIM): no recuperar FM; vigilar el fin de la llamada
+        if (!mIsInCall && mAudioManager != null
+                && K706CallModeTracker.isCallMode(mAudioManager.getMode())) {
+            startCallModeWatch("HEARTBEAT");
+            return;
+        }
+
         try {
             // Le preguntamos a la placa base en qué canal de audio está ahora mismo
             byte currentChannel = (byte) mGetChannel.invoke(mMcuManager);
@@ -3091,6 +3394,15 @@ public class K706RadioManager extends IRadioServiceAPI.Stub {
                     if (!mUserWantsFmAudio) {
                         return;
                     }
+                    if (mFmYieldedToOtherApp) {
+                        // Otra app se quedó el audio: la FM no vuelve sola hasta que el usuario lo pida
+                        if (!mFmYieldBlockLogged) {
+                            mFmYieldBlockLogged = true;
+                            RadioActivityFileLogger.logBasic(mContext, "K706_CHAN",
+                                    "heartbeat: FM cedida a otra app, no recupero el foco");
+                        }
+                        return;
+                    }
                     if (mAudioManager != null && mAudioManager.isMusicActive()) {
                         return;
                     }
@@ -3098,10 +3410,19 @@ public class K706RadioManager extends IRadioServiceAPI.Stub {
                         return;
                     }
                     long now = android.os.SystemClock.uptimeMillis();
+                    if (!mVoiceHold.canImplicitRecover()) {
+                        if (!mVoiceHoldLogged) {
+                            mVoiceHoldLogged = true;
+                            RadioActivityFileLogger.logBasic(mContext, "K706_CHAN",
+                                    "esperando a que la llamada/voz suelte el foco (hasta GAIN)");
+                        }
+                        return;
+                    }
                     if (now - mLastImplicitFmRecoverUptimeMs < IMPLICIT_FM_RECOVER_MIN_INTERVAL_MS) {
                         return;
                     }
                     mLastImplicitFmRecoverUptimeMs = now;
+                    RadioActivityFileLogger.logBasic(mContext, "K706_CHAN", "recuperación implícita (sin espera de llamada)");
                     Log.i(TAG, "HEARTBEAT: sin AudioFocus, usuario quiere FM, sin competencia media → requestFocus + recuperar canal");
                     try {
                         requestAudioFocus(false);
