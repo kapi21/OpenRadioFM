@@ -1,13 +1,14 @@
 # HANDOFF — OpenRadioFM (único handoff activo)
 
-_Última sesión: 2026-12-21 — K706 **alpha5 probada en coche: llamadas resueltas**, commit `5e12a099`; **menú nuevo fusionado en `main`** y APK **alpha6** (menú + K706) **OK según Jaime**; NWD **nwd-alpha1 probada en coche** (`5264da23`) y también fusionada. **`main` en GitHub con todo; APK conjunta alpha7 sin probar.** Antes, 2026-12-20 (tarde): **menú de opciones nuevo (tarea 9)** en la rama `menu-opciones`: submenús Apariencia y Modo noche, agradecimientos de vuelta con los testers K706; APK `6.0.1-menu-alpha2` en `H:\` sin probar._
+_Última sesión: 2026-12-21 — K706 **alpha5 probada en coche: llamadas resueltas**, commit `5e12a099`; **menú nuevo fusionado en `main`** y APK **alpha6** (menú + K706) **OK según Jaime**; NWD **nwd-alpha1 probada en coche** (`5264da23`) y también fusionada. **alpha9 probada en el NWD: género al arrancar y modo noche con las luces.** Antes, 2026-12-20 (tarde): **menú de opciones nuevo (tarea 9)** en la rama `menu-opciones`: submenús Apariencia y Modo noche, agradecimientos de vuelta con los testers K706; APK `6.0.1-menu-alpha2` en `H:\` sin probar._
 
 ## Próxima sesión
 1. ~~K706 alpha5~~: probada por el tester y en `main` (`5e12a099`).
 2. ~~NWD nwd-alpha1~~: «perfecto» en el coche; commit `5264da23`, fusionada en `main` (`4fa13caf`).
 3. ~~Menú nuevo~~: Jaime lo da por bueno (alpha6). `main` (en GitHub) lleva K706 + menú + NWD.
-   - **Probar la alpha7**, la primera APK con los tres: `_RELEASES/OpenRadioFM - v6.0.1-alpha7-TEST.apk` (versionCode 84, MD5 `30D5F63F…`, misma firma, 26 pruebas en PC OK). Si va bien, preparar la 6.0.1.
-   - Siguiente en NWD: ver si `mcu_light_state`, `mcu_backcar_state` y `mcu_hand_break` (Settings.System) cambian en el coche (modo noche y silencio en marcha atrás). Resto de ideas del MCU en `INFORMES/PRUEBA_KERNEL_NWD.md` (búsqueda por MCU con dt 0x11, sensibilidad).
+   - **alpha9** (todo junto): `_RELEASES/OpenRadioFM - v6.0.1-alpha9-TEST.apk` (versionCode 86, MD5 `FD30BEDA…`, misma firma, 32 pruebas en PC OK), instalada en el NWD de Jaime. **Falta que el tester de K706 repita una llamada con ella.** Después, preparar la 6.0.1.
+   - Género al arrancar (`873e4772`): `StatusRefreshCoordinator` limpiaba el RDS y no reponía el PTY; vale para todos los motores.
+   - Luces en NWD (`3e782e89`): `NwdCarSignals` lee `mcu_light_state` → `NightModeManager.onCarLights`; interruptor `pref_night_car_lights` en Modo noche. `mcu_backcar_state` avisa, pero **Jaime no nota cambios de volumen en marcha atrás**; el freno de mano no se ha visto en 1. Los dos solo se registran: Jaime no los considera importantes. Resto de ideas del MCU en `INFORMES/PRUEBA_KERNEL_NWD.md` (búsqueda por MCU con dt 0x11, sensibilidad).
 4. **Modo online continuo** (tarea 8), sin empezar.
 
 ## Hecho reciente (2026-12-21 — NWD: nombre y RadioText en emisoras sin TP; rama `nwd-rds-tp`)
