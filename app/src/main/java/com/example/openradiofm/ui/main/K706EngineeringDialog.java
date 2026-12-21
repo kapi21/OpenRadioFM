@@ -291,9 +291,9 @@ public class K706EngineeringDialog extends Dialog implements K706RadioManager.Ra
         if (swAutoNight != null) {
             android.content.SharedPreferences prefs =
                     mActivity.getSharedPreferences("RadioPresets", android.content.Context.MODE_PRIVATE);
-            swAutoNight.setChecked(prefs.getBoolean("pref_hw_auto_night_unlocked", true)); // Default true en K706
+            swAutoNight.setChecked(prefs.getBoolean("pref_hw_auto_night", true)); // Default true en K706
             swAutoNight.setOnCheckedChangeListener((btn, checked) -> {
-                prefs.edit().putBoolean("pref_hw_auto_night_unlocked", checked).apply();
+                prefs.edit().putBoolean("pref_hw_auto_night", checked).apply();
                 logEvent("HW_AUTO", "LIGHTS_AUTOMATION=" + checked);
             });
         }
@@ -302,7 +302,7 @@ public class K706EngineeringDialog extends Dialog implements K706RadioManager.Ra
         if (swInvertLights != null) {
             android.content.SharedPreferences prefs =
                     mActivity.getSharedPreferences("RadioPresets", android.content.Context.MODE_PRIVATE);
-            swInvertLights.setChecked(prefs.getBoolean("pref_hw_lights_invert", false)); // Default false
+            swInvertLights.setChecked(prefs.getBoolean("pref_hw_lights_invert", true)); // Default true: 0x22 llega con 00 = encendidas
             swInvertLights.setOnCheckedChangeListener((btn, checked) -> {
                 prefs.edit().putBoolean("pref_hw_lights_invert", checked).apply();
                 logEvent("HW_AUTO", "LIGHTS_INVERT=" + checked);
@@ -313,9 +313,9 @@ public class K706EngineeringDialog extends Dialog implements K706RadioManager.Ra
         if (swReverse != null) {
             android.content.SharedPreferences prefs =
                     mActivity.getSharedPreferences("RadioPresets", android.content.Context.MODE_PRIVATE);
-            swReverse.setChecked(prefs.getBoolean("pref_hw_reverse_mute_unlocked", true));
+            swReverse.setChecked(prefs.getBoolean("pref_hw_reverse_mute", true));
             swReverse.setOnCheckedChangeListener((btn, checked) -> {
-                prefs.edit().putBoolean("pref_hw_reverse_mute_unlocked", checked).apply();
+                prefs.edit().putBoolean("pref_hw_reverse_mute", checked).apply();
                 logEvent("HW_AUTO", "REVERSE_SYNC=" + checked);
             });
         }
@@ -324,9 +324,9 @@ public class K706EngineeringDialog extends Dialog implements K706RadioManager.Ra
         if (swHandbrake != null) {
             android.content.SharedPreferences prefs =
                     mActivity.getSharedPreferences("RadioPresets", android.content.Context.MODE_PRIVATE);
-            swHandbrake.setChecked(prefs.getBoolean("pref_hw_handbrake_unlocked", true));
+            swHandbrake.setChecked(prefs.getBoolean("pref_hw_handbrake", true));
             swHandbrake.setOnCheckedChangeListener((btn, checked) -> {
-                prefs.edit().putBoolean("pref_hw_handbrake_unlocked", checked).apply();
+                prefs.edit().putBoolean("pref_hw_handbrake", checked).apply();
                 logEvent("HW_AUTO", "SAFETY_LOCK=" + checked);
             });
         }
@@ -389,15 +389,17 @@ public class K706EngineeringDialog extends Dialog implements K706RadioManager.Ra
             int snrRaw = (signalData != null && signalData.length >= 8) ? (signalData[7] & 0xFF) : -1;
 
             if (tvK706RawSignal != null) {
-                tvK706RawSignal.setText(String.format(Locale.US, "0x%02X / 0x%02X",
-                        rssiRaw != -1 ? rssiRaw : 0, snrRaw != -1 ? snrRaw : 0));
+                // 0x41 ya no es señal (es CANBUS): sin dato real se muestran guiones
+                tvK706RawSignal.setText(rssiRaw == -1 && snrRaw == -1 ? "-- / --"
+                        : String.format(Locale.US, "0x%02X / 0x%02X",
+                                rssiRaw != -1 ? rssiRaw : 0, snrRaw != -1 ? snrRaw : 0));
             }
             if (tvK706Stereo != null) tvK706Stereo.setText(stereo ? "LOCKED (19KHZ)" : "MONO");
             if (tvK706BandInfo != null) tvK706BandInfo.setText("BAND_" + band);
             if (tvK706Scan != null) tvK706Scan.setText(scanning ? "RUNNING..." : "IDLE");
 
             // RSSI Bar
-            int sqi = (rssiRaw != -1) ? Math.min(100, (rssiRaw * 100) / 120) : (mActivity.mRdsLockUiTick.hasLock ? 80 : 20);
+            int sqi = (rssiRaw != -1) ? Math.min(100, (rssiRaw * 100) / 120) : 0;
             StringBuilder bar = new StringBuilder("[");
             int bars = sqi / 10;
             for(int i=0; i<10; i++) bar.append(i < bars ? "#" : ".");
@@ -508,9 +510,6 @@ public class K706EngineeringDialog extends Dialog implements K706RadioManager.Ra
             
             if (type == 0x20 || type == 0x21) {
                 logEvent("SW_KEY", "DETECTED: " + hex);
-            } else if (type == 0x41) {
-                // Telemetr├¡a de se├▒al (Investigaci├│n sugerida)
-                parseSignalData(data);
             } else if (type == 0xB0) {
                 // Status info
                 updateStatusFlags(data);
@@ -570,18 +569,6 @@ public class K706EngineeringDialog extends Dialog implements K706RadioManager.Ra
              .replaceAll("\\s{2,}", " ")
              .trim();
         return s;
-    }
-
-    private void parseSignalData(byte[] data) {
-        if (data.length < 3) return;
-        // Basado en el mapping de QF_Framework
-        int rssi = data[1] & 0xFF; // Nivel de campo
-        int snr = data[2] & 0xFF;  // Relaci├│n se├▒al/ruido
-        int usn = (data.length > 3) ? (data[3] & 0xFF) : 0; // Multipath
-        
-        if (tvK706RssiValue != null) tvK706RssiValue.setText(String.format(Locale.US, "%d dBµV", rssi));
-        if (tvK706Snr_Real != null) tvK706Snr_Real.setText(String.format(Locale.US, "%d dB", snr));
-        if (tvK706Usn_Real != null) tvK706Usn_Real.setText(String.format(Locale.US, "%d (RAW)", usn));
     }
 
     private void updateStatusFlags(byte[] data) {

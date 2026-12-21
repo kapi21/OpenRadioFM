@@ -1,13 +1,44 @@
 # HANDOFF — OpenRadioFM (único handoff activo)
 
-_Última sesión: 2026-12-20 — **K706: resultados de la alpha2 y 6.0.1-alpha4** (llamadas por BT, FM que volvía sola; sin commit, esperando al tester); créditos de @cborgon y @Jose_Francisco; tareas 8-10 de la próxima release (modo online continuo, menú de opciones opción B, limpieza de layouts)_
+_Última sesión: 2026-12-21 — K706 **alpha5 probada en coche: llamadas resueltas**, commit `5e12a099` en `main`; y NWD **nwd-alpha1** (nombre/RT en emisoras sin TP, rama `nwd-rds-tp`, sin commit ni probar). Antes, 2026-12-20 (tarde): **menú de opciones nuevo (tarea 9)** en la rama `menu-opciones` (worktree `..\OpenRadioFM-menu`, sin commit): submenús Apariencia y Modo noche, agradecimientos de vuelta con los testers K706; APK `6.0.1-menu-alpha2` en `H:\` sin probar._
 
-## Hecho reciente (2026-12-20 — K706: resultados de la alpha2 y 6.0.1-alpha4)
+## Próxima sesión (a la espera de resultados)
+1. ~~K706 alpha5~~: probada por el tester y en `main` (`5e12a099`).
+2. **NWD nwd-alpha1:** resultados de Jaime en el coche. Si va bien, commit en `nwd-rds-tp` (sin el cambio de versión) y fusionar.
+3. **Fusionar `menu-opciones`**: el commit de K706 ya está en `main` (ver aviso más abajo).
+4. **Modo online continuo** (tarea 8), sin empezar.
+
+## Hecho reciente (2026-12-21 — NWD: nombre y RadioText en emisoras sin TP; rama `nwd-rds-tp`)
+- **Rama `nwd-rds-tp`** en el worktree `..\OpenRadioFM-nwd` (sale de `dc4ce32f`, **sin commit**; no lleva lo de K706 ni el menú nuevo).
+- **Fallo:** el bit `0x08` de la máscara RDS es **TP**, no «RDS enganchado» (`RDSType` de la OEM). Las emisoras sin TP no mostraban PS ni RT (CAD-100 en 89.1, `INFORMES/kprobe_nwd_2026-12-14.log`).
+- **Arreglo:** `NwdRdsGate` (clase pura) acepta PS/RT tras el reinicio de RDS (trama 03 con PS a ceros), con TP, si el PS cambia o tras 1,5 s sin reinicio (arranque); descarta el PS repetido de la emisora anterior. `isTpEnabled()` ya es real y se apaga al cambiar de emisora.
+- **APK:** `_RELEASES/OpenRadioFM - v6.0.1-nwd-alpha1-TEST.apk` (versionCode 82, MD5 `95FBC27A…`, misma firma; copiada a `H:\`). 7 pruebas nuevas con las secuencias capturadas. **Sin probar en el NWD.**
+- **Probar:** 89.1 (CAD-100) muestra nombre y TP apagado; 90.1, 87.6 y 96.9 con TP encendido; saltar entre memorias, seek y arranque sin que se vea el nombre de la emisora anterior; AutoScan guarda los nombres bien.
+- **Ideas NWD sin hacer:** silencio corto (`com.nwd.ACTION_REQUEST_SHORT_MUTE`), `com.nwd.action.ACTION_SET_MUTE`, aviso FM/AM al DSP `ak7604` (`noticeOsFmBand`), límites de banda por dt 0x0A, sensibilidad (tipo 0x7B, ajuste de fábrica: con cuidado).
+
+## Hecho reciente (2026-12-21 — K706: resultado de la alpha4 y 6.0.1-alpha5)
+- **Alpha4 en coche:** la FM se corta al sonar la llamada, pero vuelve a los 8 s con la llamada en curso (`..\radio_activity_20261221_125148.log`).
+- **Causa:** en una llamada BT el K706 deja `getMode()` en 0 (el vigilante `K706CallModeTracker` no detecta nada) y `K706VoiceHoldPolicy` caducaba a los 8 s: pedíamos el foco y se lo quitábamos a la llamada. La única vez que se esperó bastante (12:52:45) llegó GAIN solo a las 12:53:00.
+- **Arreglo (commit `5e12a099`, con alpha2+alpha4):** la espera ya no caduca; acaba con GAIN, foco concedido o Play. Fuera los strikes.
+- **APK:** `_RELEASES/OpenRadioFM - v6.0.1-alpha5-k706-TEST.apk` (versionCode 81, MD5 `C0F48F27…`), copia y `PRUEBAS_alpha5.txt` en `..\02_DISPOSITIVOS\K706_test\`. 19 pruebas en PC OK.
+- **Probada en coche (tester, 21-dic, `..\radio_activity_20261221_145119.log`):** llamadas entrantes y salientes, descolgando y sin descolgar; la FM calla toda la llamada y vuelve al terminar. 4 cortes de 17, 22, 61 y 17 s, todos acabados con GAIN.
+- **Detalle menor sin tocar:** en el segundo corte (14:51:55) el TICK siguió con `radio=true` aunque el canal era el 4; quizá el botón o la notificación marquen «sonando» durante la llamada.
+- **Por vigilar:** si alguna app de voz (AA/Zlink) no suelta el foco, la FM quedaría callada hasta Play o reabrir la app. Volver a la app durante una llamada (`onResume` → `switchToFmAudio`) aún relanza la FM: no visto en el registro, sin tocar.
+
+## Hecho reciente (2026-12-20 — menú de opciones nuevo, tarea 9; rama `menu-opciones`)
+- **Rama `menu-opciones`** en el worktree `..\OpenRadioFM-menu` (sale de `fa7ec6e9`, **sin commit**).
+- Menú principal corto + submenú **🎨 Apariencia** (diseño de pantalla V2/V3/Sencillo con `MainActivity.setLayoutMode()`, tema, tipografía, fondo, iconos, números, relieve HD, logo superior, Modo noche, lado de presets solo V2, ocultar controles solo V3) + diálogo **🌙 Modo noche** (automático, horario, logos nocturnos). Quitados: sección «Automatización por hardware», `switchLogosOnline` (`RadioRepository` pide logos si no está offline), fila y diálogo de agradecimientos, `pref_dev_mode_enabled`. Skins y aviso de ingeniería traducidos; 23 cadenas nuevas en los 13 idiomas.
+- **Ojo al fusionar:** en esta rama `K706EngineeringDialog` aún usa `pref_hw_*_unlocked` (que nadie lee); el arreglo está en `main` (`5e12a099`). **No publicar el menú sin fusionarlo con `main`** o la K706 se queda sin forma de cambiar luces/marcha atrás/freno de mano. `MainActivity` no choca (menú: ~1817-1848 y ~3232; K706: ~3776).
+- **APK:** `_RELEASES/OpenRadioFM - v6.0.1-menu-alpha1-TEST.apk` (versionCode 79 solo en el APK, MD5 `A0E249C2…`, misma firma; copiada a `H:\`). **No lleva la alpha4 de K706**: solo para probar el menú en MT8163/NWD. `assembleRelease` + tests OK.
+- **Jaime (20-dic, tras un vistazo rápido): vuelven los agradecimientos** (cambia la decisión de quitarlos de la app en la 6.0.1): fila «Agradecimientos» bajo «Acerca de» y `dialog_acknowledgements.xml` restaurados, con línea nueva `ack_testers_k706` («Pruebas en K706: @cborgon y @Jose_Francisco», 13 idiomas). **APK:** `_RELEASES/OpenRadioFM - v6.0.1-menu-alpha2-TEST.apk` (versionCode 80, MD5 `E135870E…`, misma firma). Copiada a `H:\`.
+- **Modo online continuo (tarea 8): NO hecho**, sigue pendiente.
+
+## Hecho anterior (2026-12-20 — K706: resultados de la alpha2 y 6.0.1-alpha4)
 - **Prueba en coche (tester @cborgon):** `..\PRUEBAS_alpha2 resultados.txt` + `..\radio_activity_20261220_092934.log`. Bien: luces, freno de mano (eléctrico), BT, cortes, nombres tras Power, tildes. Mal: 3 marcha atrás (su pantalla con CANBUS ni activa la cámara: aparcado), 4 **FM sonando durante la llamada**, 5 con otra app de música **entra la FM** al colgar, 10 no arranca sola al encender (**no es fallo: decisión de Jaime, la app se abre cuando la abre el usuario; no hacer autoarranque**).
 - **Causas (log):** el K706 no tiene SIM → la llamada va por BT y `TelephonyManager` siempre IDLE (ni una línea `K706_CALL`; la llamada sale como `LOSS_T VOICE_SESSION_AA_OR_TTS`). Tras cada `-2` el heartbeat recuperaba el foco a los 150 ms y relanzaba la FM; la app de llamadas lo quitaba a los ~4 s → ping-pong, y en los huecos sonaba la FM. Tras `LOSS` permanente `mUserWantsFmAudio` seguía true y el heartbeat metía la FM en cuanto `isMusicActive()` caía un instante.
-- **Arreglos (SIN commit, en `main` junto a lo de la alpha2):** (1) `K706CallModeTracker` + vigilante del modo de audio cada 500 ms (RINGTONE/IN_CALL/IN_COMMUNICATION) y rama `CALL_AUDIO_MODE` en LOSS_T; listener refactorizado en `onCallStarted/onCallEnded(origen)`. (2) `mFmYieldedToOtherApp`: tras `LOSS` la FM no vuelve sola (heartbeat, NAV, restauración al colgar) hasta Play/GAIN; al colgar solo se restaura si no hay otra música. (3) `K706VoiceHoldPolicy`: en LOSS_T de voz/llamada **no se abandona el foco** (para recibir GAIN al colgar) y el heartbeat espera 8 s; si la otra app lo vuelve a quitar <6 s tras recuperarlo, la espera sube a 30/60/120 s. TICK con `yielded=` y `hold=`.
+- **Arreglos (en `main`, commit `5e12a099`):** (1) `K706CallModeTracker` + vigilante del modo de audio cada 500 ms (RINGTONE/IN_CALL/IN_COMMUNICATION) y rama `CALL_AUDIO_MODE` en LOSS_T; listener refactorizado en `onCallStarted/onCallEnded(origen)`. (2) `mFmYieldedToOtherApp`: tras `LOSS` la FM no vuelve sola (heartbeat, NAV, restauración al colgar) hasta Play/GAIN; al colgar solo se restaura si no hay otra música. (3) `K706VoiceHoldPolicy`: en LOSS_T de voz/llamada **no se abandona el foco** (para recibir GAIN al colgar) y el heartbeat espera 8 s; si la otra app lo vuelve a quitar <6 s tras recuperarlo, la espera sube a 30/60/120 s. TICK con `yielded=` y `hold=`.
 - **APK:** `_RELEASES/OpenRadioFM - v6.0.1-alpha4-k706-TEST.apk` (versionCode 78, MD5 `E589891A…`, misma firma), copia y guía `PRUEBAS_alpha4.txt` en `..\02_DISPOSITIVOS\K706_test\`. 19 pruebas en PC OK. **Nada probado en un K706.**
-- **Por confirmar en el log de la alpha4:** si el modo de audio pasa a llamada en una llamada BT (`LOSS_T CALL_AUDIO_MODE` / `K706_CALL origen=MODO_AUDIO`); si llega GAIN al colgar al no abandonar el foco.
+- **Resuelto con el log de la alpha4 (21-dic):** el modo de audio **no** cambia en llamadas BT; GAIN sí llega al colgar si no se le quita el foco a la llamada.
 
 ## Hecho reciente (2026-12-19 — FYT: servicio `com.syu.ms` y limpieza de firmwares)
 - **Material por motor (sin K706/NWD/MT8163):** SPD ya es directo al MCU (códigos corregidos, sin probar); MTK8259_8667 y Jancar hablan con servicios del sistema (no dependen de la app OEM); FYT depende de la app OEM por intents; V7 sin firmware; 7862 sin motor.
@@ -27,7 +58,7 @@ _Última sesión: 2026-12-20 — **K706: resultados de la alpha2 y 6.0.1-alpha4*
 - Pendiente K706: la guarda «Bootstrap persist» impide guardar un 87.6 real alcanzado por seek/volante (solo `gotoFreq` marca `userRequestedFreqKhz`).
 
 ## Hecho reciente (2026-12-17 — motor K706, 6.0.1-alpha2)
-- **Código SIN commit** en `main` (6 ficheros modificados + `K706Frames.java` + `K706FramesTest.java`): a la espera de la prueba en coche y del visto bueno de Jaime. No descartar el árbol.
+- **Código** en `main` desde el 21-dic (commit `5e12a099`).
 - **APK:** `_RELEASES/OpenRadioFM - v6.0.1-alpha2-k706-TEST.apk` (versionCode 76, MD5 `edbf733c…`, misma firma que la 6.0), con copia y guía `PRUEBAS_alpha2.txt` en `..\02_DISPOSITIVOS\K706_test\`. Mensaje para el usuario redactado el 17-dic. La alpha1 (solo luces) queda sustituida.
 - **Origen:** a un usuario de K706 el modo noche por luces le iba al revés. En la radio original `0x22` = 00 encendidas / 01 apagadas → `pref_hw_lights_invert` pasa a **true** por defecto.
 - **También cambia:** tras una llamada, un GAIN de foco o desconectar el Bluetooth, la FM solo vuelve si sonaba; `closeDevice()` quita el `IMcuListener`; el vigilante MCU se rearma tras «PowerOff»; reconexión a `mcu_service` (2 s, 60 intentos); `0x23` es freno de mano (antes, marcha atrás) y la marcha atrás va por `com.qf.action.BACKCAR_START/STOP`; `0x41` es CAN, no señal; PS/RT con UTF-8 válido o `RdsEbuCharset`; interruptores de ingeniería con las claves reales.
@@ -36,8 +67,8 @@ _Última sesión: 2026-12-20 — **K706: resultados de la alpha2 y 6.0.1-alpha4*
 - **Registro:** etiquetas `K706_CAR`, `K706_CALL`, `K706_BT`, `K706_MCU`, `K706_CHAN` (BÁSICO) y `K706_RDS` (MEDIO). Se activa en ingeniería (pulsación larga en GPS).
 
 ### Próximos pasos K706
-1. **Esperando al tester con la alpha4** (`PRUEBAS_alpha4.txt`). En el log: `LOSS_T` (rama y `modoAudio=`), `K706_CALL origen=`, `K706_CHAN` («esperando a que la llamada…», «recuperación implícita…», «FM cedida…») y `AUDIO_FOCUS raw=1` al colgar. Si la FM aún se cuela en llamadas largas, valorar que con strikes la espera no caduque hasta GAIN.
-2. Si va bien: commit de los cambios de alpha2 + alpha4 con el visto bueno de Jaime.
+1. ~~Llamadas~~: resueltas y probadas con la alpha5.
+2. Sin probar: abrir la app con una llamada en curso (relanzaría la FM), llamadas con Android Auto/Zlink, y ceder el audio a otra app de música.
 3. Cortes de audio (en la alpha2 el tester **no** notó cortes al cambiar de emisora): en los registros de abril, pedir el foco hace que el sistema ponga el canal 4 y luego forzamos el 2. Comparar `canalAntes`/`canalDespues` antes de tocarlo.
 4. Aparte: región fija en Europa (la original lee `persist.sys.radio_area`), redondeo a 100 kHz (parece a propósito), deslizador de sensibilidad sin efecto, botón RADIO, código Broadcom/QF muerto.
 - No tocar el PTY: el byte 2 es el correcto según tramas reales, aunque la original lea el 1.
@@ -131,12 +162,12 @@ _Última sesión: 2026-12-20 — **K706: resultados de la alpha2 y 6.0.1-alpha4*
 ## Pendiente tras la 6.0
 1. Probar la actualización 5.8 → 6.0 en un equipo (debería instalarse encima por la firma; sin comprobar).
 2. Confirmar GPL-3.0 con el colaborador del V7.
-3. Próxima actualización (6.0.1): quitar agradecimientos de la app; cadenas nuevas (STREAM, buscador) solo están en es/en. Añadir en «Acerca de» una línea con la licencia (GPL-3.0) y el enlace al código: el APK 6.0 no lleva ningún aviso de licencia dentro.
+3. Próxima actualización (6.0.1): ~~quitar agradecimientos de la app~~ (se quedan, decisión de Jaime del 20-dic, con los testers K706); cadenas nuevas (STREAM, buscador) solo están en es/en. Añadir en «Acerca de» una línea con la licencia (GPL-3.0) y el enlace al código: el APK 6.0 no lleva ningún aviso de licencia dentro.
 4. Publicar el mensaje en el grupo de Telegram de Radios Android (borrador hecho en la sesión).
-5. K706: alpha4 con el tester (arriba). Recomendable pasar la build al de MTK8259_8667 (siguen sin probar K706, SPD, Jancar, FYT, MTK8259_8667 y V7).
+5. K706: llamadas OK con la alpha5 (arriba). Recomendable pasar la build al de MTK8259_8667 (siguen sin probar SPD, Jancar, FYT, MTK8259_8667 y V7).
 7. Issue de un desarrollador (BRAXIII) sobre RDS en RK3326/RK01: respuesta redactada en la sesión (clase oculta `android.radio.RadioPlayer` + callback HCN, sin probar en RK01); publicarla si no se ha hecho. Historial con APKs antiguos: se deja (reescribirlo rompería tags y hashes).
 8. **Próxima release — modo online continuo (pedido por Jaime el 20-dic-2026):** con internet y el botón cloud activado, el usuario pasa de memoria en memoria usando solo los enlaces stream, sin volver a la FM, hasta que desactive el botón cloud. Si hace seek, el modo online se desactiva (vuelve a FM). Decidido por Jaime (20-dic): una memoria **sin enlace stream vuelve a FM** (y el modo online se desactiva); el modo **no se recuerda** al reabrir la app: arranca en FM hasta que el usuario vuelva a pulsar el botón cloud. **Activación (decidido 20-dic): el propio botón cloud es el interruptor del modo**, sin opción en menús (el de opciones está saturado): pulsación corta = entrar/salir de online (hoy ya pone/para el stream de la emisora actual, `StreamingUiCoordinator.java:162`); el cambio es que al cambiar de memoria con el stream sonando siga en online en vez de volver a FM. La pulsación larga sigue siendo «recargar datos de la emisora».
-9. **Próxima release — reorganizar el menú de opciones, opción B (decidido por Jaime el 20-dic-2026).** Auditoría: `dialog_premium_settings.xml` + `DialogManager.showPremiumSettingsDialog()` (botón `btnExtra1`); hoy 23 filas en una lista con scroll. Objetivo: ~9-10 filas.
+9. **Próxima release — reorganizar el menú de opciones, opción B (decidido por Jaime el 20-dic-2026). HECHO en la rama `menu-opciones` (ver arriba), falta probar y commit.** Los agradecimientos se quedan en la app (Jaime, 20-dic). Auditoría: `dialog_premium_settings.xml` + `DialogManager.showPremiumSettingsDialog()` (botón `btnExtra1`); hoy 23 filas en una lista con scroll. Objetivo: ~9-10 filas.
    - **Limpieza:** quitar la sección «Automatización por hardware» del menú (ya está en `K706EngineeringDialog`, mismas prefs `pref_hw_*`; además `pref_dev_mode_enabled` nunca vuelve a false — `ControlPanelManager.java:234` — y sus 3 textos son literales sin traducir). Quitar `switchLogosOnline` (redundante: al salir de offline se fuerza true). Modo noche automático + horario + logos nocturnos → una fila «Modo noche» con su diálogo. «Ocultar controles» solo visible en layout 3 y «Lado de presets» solo en layout 2. «Acerca de» + «Agradecimientos» → una (los agradecimientos salen de la app en la 6.0.1). Traducir nombres de skins (`ThemeManager.java:24-36`) y el toast «DEVELOPER_MODE: [UNLOCKED]».
    - **Submenú «🎨 Apariencia»:** tarjeta que abre su propio diálogo con tema, tipografía, fondo, iconos, números de presets, relieve HD, logo superior, modo noche y lado de presets.
    - **Menú principal resultante:** Apariencia · Barra de estado · Bucle de presets · Indicador de señal · Modo fuera de línea (+ proveedor de logos y contribuir si online) · Idioma · País · Historial · HiHack · Motor y mandos del volante · Acerca de.
@@ -188,10 +219,10 @@ _Última sesión: 2026-12-20 — **K706: resultados de la alpha2 y 6.0.1-alpha4*
   lo interpreta. El AIDL `com.nwd.radio.service` y `Settings nwd_radio_*` quedan solo de respaldo (`mDirectRx`).
 - **Tramas entrantes** (`F0 len 03 dt 01 datos… CS`, datos desde el byte 5): 02 seek (2 buscando/1 parado, solo interno:
   avisar a la UI abría el buscador); 03 `band, prefab, freq LE (10 kHz), PS 8 bytes`; 05 LOC (near = bit0==0); 06 piloto
-  estéreo; 07 ajuste ST; 08 máscara RDS (0x01 AF, 0x02 TA, 0x08 RDS enganchado, 0x80 RDS on); 0A límites de banda;
+  estéreo; 07 ajuste ST; 08 máscara RDS (0x01 AF, 0x02 TA, 0x08 TP, 0x80 RDS on); 0A límites de banda;
   0C memorias; 0D PTY; 10 RT (64 bytes EBU, `RdsEbuCharset`). Petición de estado completo: dt 0x0E.
 - **Ojo:** mientras no engancha el RDS nuevo, el MCU repite el PS de la emisora anterior en todas las tramas 03 →
-  PS/RT solo con bit 0x08. Estéreo es la acción (9, on/off), no dt 0x10.
+  lo filtra `NwdRdsGate` (el bit 0x08 es TP, no sirve de puerta). Estéreo es la acción (9, on/off), no dt 0x10.
 - **TA desactivado en NWD:** al activarlo la radio barrió el dial sola y se abrió la app OEM.
 - Sonda de depuración solo-adb: `Qs6KernelProbeReceiver` (ver `INFORMES/PRUEBA_KERNEL_NWD.md`, fuera de git).
   Auditoría: `INFORMES/AUDITORIA_NWD.md`.

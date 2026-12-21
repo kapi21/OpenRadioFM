@@ -2,6 +2,12 @@
 
 Qué se hizo cada día, lo más reciente arriba. Estado actual y pendientes: `HANDOFF.md`.
 
+## 2026-12-21
+- K706 alpha4: la FM volvía a los 8 s de llamada. El equipo no cambia el modo de audio en llamadas BT y nuestra espera caducaba, así que le quitábamos el audio a la llamada.
+- 6.0.1-alpha5 (versionCode 81): la FM espera a que Android devuelva el audio al colgar. 19 pruebas en PC.
+- K706 alpha5 probada en coche por el tester: llamadas entrantes y salientes, descolgando y sin descolgar; la FM calla toda la llamada y vuelve al terminar. Commit `5e12a099` en `main` (alphas 2, 4 y 5).
+- NWD: revisada la app original. Encontrado un fallo nuestro (el bit 0x08 es TP, no «RDS enganchado») que ocultaba el nombre y el RadioText en emisoras sin tráfico. Arreglado en la rama `nwd-rds-tp` (6.0.1-nwd-alpha1, versionCode 82, sin commit); 7 pruebas en PC con las tramas capturadas, pendiente de probar en el coche.
+
 ## 2026-12-20
 - K706: resultados de la alpha2 del tester (@cborgon). Bien luces, freno de mano, BT, cortes, nombres y tildes; mal llamadas (la FM sonaba durante la llamada) y otra app de música (entraba la FM al colgar).
 - Causa: el K706 no tiene SIM y la llamada va por BT, así que la app nunca la detectaba; además recuperaba el audio a los 150 ms y se peleaba con la app de llamadas.
@@ -9,6 +15,9 @@ Qué se hizo cada día, lo más reciente arriba. Estado actual y pendientes: `HA
 - Descartado el arranque automático al encender (decisión de Jaime: la app se abre cuando la abre el usuario).
 - Créditos de la 6.0.1: @cborgon y @Jose_Francisco (testers K706). Apuntadas para la próxima release: modo online continuo con el botón cloud, menú de opciones reorganizado (opción B) y limpieza de layouts.
 
+- Menú de opciones reorganizado (tarea 9, opción B) en la rama `menu-opciones`, sin commit: menú principal corto, submenú «🎨 Apariencia» (con selector de diseño V2/V3/Sencillo) y diálogo «🌙 Modo noche». Fuera la sección de hardware, «Logos online» y el modo desarrollador; skins traducidas.
+- Jaime, tras un vistazo rápido: vuelven los agradecimientos, ahora con los testers de la K706. APK `6.0.1-menu-alpha2` (versionCode 80) en `H:\`, sin probar en equipo y sin la alpha4 de K706.
+- El modo online continuo (tarea 8) queda para otra sesión.
 ## 2026-12-19
 - K706 alpha2: el usuario confirma luces automáticas y modo noche; falta el resto.
 - MT8163 arrancaba siempre en 87.5: en modo directo el chip ya da 87500 y no se restauraba la emisora guardada. Arreglado en la 6.0.1-alpha3 sin bloquear emisoras reales en 87.6; probado en el coche y commit `7dc2558d` (solo MT8163; lo de K706 sigue sin commit).
