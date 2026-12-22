@@ -165,6 +165,17 @@
                 android:text="@string/about_streaming_logos_by"
                 android:layout_gravity="center_horizontal"
                 android:layout_marginTop="4dp"/>
+
+            <TextView
+                android:id="@+id/tvLicense"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="#AAAAAA"
+                android:textSize="13sp"
+                android:gravity="center"
+                android:text="GPL-3.0 · github.com/kapi21/OpenRadioFM"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="4dp"/>
         </LinearLayout>
 
         <!-- Close -->

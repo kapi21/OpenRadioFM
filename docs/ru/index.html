@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>OpenRadioFM | Automotive Open Source</title>
     <meta name="description"
-        content="OpenRadioFM v6.0: FM-радио для Android Head Units с поддержкой Junsun V7 (MT8768) и MT8163, режимом Online/Offline, кнопками на руле и универсальной совместимостью.">
+        content="OpenRadioFM v6.1: FM-радио для Android Head Units с поддержкой Junsun V7 (MT8768) и MT8163, режимом Online/Offline, кнопками на руле и универсальной совместимостью.">
     <link rel="icon" type="image/png" sizes="64x64" href="../img/favicon-64.png">
     <link rel="apple-touch-icon" href="../img/icon-192.png">
     <link rel="stylesheet" href="../css/style.css">
@@ -23,7 +23,7 @@
         <nav>
             <div class="logo-container">
                 <div class="logo-text orbitron-text">
-                    <span class="logo-title-line">OPENRADIOFM <span>v6.0</span></span>
+                    <span class="logo-title-line">OPENRADIOFM <span>v6.1</span></span>
                     <span class="logo-tagline">(NWD · MT8163 · JUNSUN V7 · K706 · SPD · FYT · JANCAR)</span>
                 </div>
             </div>
@@ -46,7 +46,7 @@
                     Настройте приборную панель вашего автомобиля с низкоуровневой мощностью. Извлекайте прошивку,
                     аудируйте RDS и получите полный контроль. Оптимизировано для экранов <strong>1024x600 и
                         выше</strong>.
-                    В <strong>6.0</strong>: <strong>NWD (QS, G5)</strong> и <strong>MT8163</strong> без штатного приложения радио, <strong>поток для каждой станции</strong>, новый логотип и более лёгкий APK (8,4 МБ); сохранены FUSION Online/Offline, управление с руля в фоне и 13 языков.
+                    В <strong>6.1</strong>: <strong>онлайн-режим</strong> для прослушивания сохранённых станций через интернет, более короткое меню и ночной режим по фарам.
                 </p>
                 <div class="hero-actions">
                     <a href="https://github.com/kapi21/OpenRadioFM/releases/latest" class="btn btn-primary">Скачать
@@ -57,6 +57,43 @@
             <div class="hero-visual">
                 <div class="hero-logo-wrap">
                     <img src="../editor/logo.png" alt="OpenRadioFM" class="hero-app-logo" width="320" height="320">
+                </div>
+            </div>
+        </section>
+
+        <!-- What's new v6.1 -->
+        <section id="v61" class="features">
+            <h2 class="orbitron-text section-title">Что нового в 6.1 и как этим пользоваться</h2>
+            <div class="features-grid">
+                <div class="ui-panel feature-card">
+                    <span class="feature-icon">📡</span>
+                    <h3 class="bebas-text">Ваши станции через интернет</h3>
+                    <p>Нажмите значок облака и переключайте сохранённые станции как обычно, на экране или с руля. Нажмите ещё раз, чтобы вернуться к FM. Жёлтый: подключение. Красный: звук идёт через интернет. Расходует трафик.</p>
+                </div>
+                <div class="ui-panel feature-card">
+                    <span class="feature-icon">☁️</span>
+                    <h3 class="bebas-text">Не видно облака?</h3>
+                    <p>Проверьте, что у магнитолы есть интернет. Затем откройте меню настроек и выключите офлайн-режим. В некоторых наборах значков вместо облака две стрелки по кругу.</p>
+                </div>
+                <div class="ui-panel feature-card">
+                    <span class="feature-icon">🛞</span>
+                    <h3 class="bebas-text">Сохранённые станции с руля</h3>
+                    <p>В меню настроек откройте параметр NEXT/PREV для руля и выберите сохранённые станции.</p>
+                </div>
+                <div class="ui-panel feature-card">
+                    <span class="feature-icon">🎨</span>
+                    <h3 class="bebas-text">Более короткое меню</h3>
+                    <p>Всё оформление собрано в одном разделе: вид экрана, цвета, шрифт, фон, значки и ночной режим.</p>
+                </div>
+                <div class="ui-panel feature-card">
+                    <span class="feature-icon">🌙</span>
+                    <h3 class="bebas-text">Ночной режим по фарам</h3>
+                    <p>На NWD и K706 экран темнеет, когда вы включаете фары. Включено по умолчанию.</p>
+                </div>
+                <div class="ui-panel feature-card">
+                    <span class="feature-icon">🙌</span>
+                    <h3 class="bebas-text">Спасибо тестировщикам</h3>
+                    <p>@cborgon и @Jose_Francisco за проверку на K706.</p>
                 </div>
             </div>
         </section>
@@ -141,16 +178,17 @@
             </div>
         </section>
 
-        <!-- Devices v6.0 -->
+        <!-- Devices v6.1 -->
         <section id="devices" style="margin: 3rem 0;">
             <h2 class="orbitron-text section-title">Совместимые устройства</h2>
-            <p style="text-align: center; margin-bottom: 2rem; color: var(--text-muted);">Состояние каждой платформы в версии 6.0</p>
+            <p style="text-align: center; margin-bottom: 2rem; color: var(--text-muted);">Состояние каждой платформы в версии 6.1</p>
             <div class="ui-panel" style="padding: 2rem; max-width: 820px; margin: 0 auto;">
                 <ul style="list-style: none; padding: 0; margin: 0; display: grid; gap: 1rem;">
-                    <li style="color: var(--text-muted);"><span style="color:#00ff00;">✅</span> <strong style="color: #FF8C00;">NWD (QS, G5)</strong> — Проверено на устройстве в 6.0</li>
-                    <li style="color: var(--text-muted);"><span style="color:#00ff00;">✅</span> <strong style="color: #FF8C00;">MT8163 (Topway / Eonon / Junsun V1 Pro)</strong> — Проверено на устройстве в 6.0</li>
-                    <li style="color: var(--text-muted);"><span style="color:#FFC107;">🟡</span> <strong style="color: #FF8C00;">Junsun V7 / MT8768</strong> — Тот же метод, что и в 5.8 (в 6.0 не перепроверялось)</li>
-                    <li style="color: var(--text-muted);"><span style="color:#888;">⚪</span> <strong style="color: #FF8C00;">K706 / QuickFish, SPD (Junsun V9 Plus), Jancar, FYT / Teyes, MTK8259_8667</strong> — Поддерживается, в 6.0 на устройстве не проверялось</li>
+                    <li style="color: var(--text-muted);"><span style="color:#00ff00;">✅</span> <strong style="color: #FF8C00;">NWD (QS, G5)</strong> — Проверено на устройстве со всеми новинками 6.1</li>
+                    <li style="color: var(--text-muted);"><span style="color:#00ff00;">✅</span> <strong style="color: #FF8C00;">MT8163 (Topway / Eonon / Junsun V1 Pro)</strong> — Проверено на устройстве; онлайн-режим 6.1 не проверялся</li>
+                    <li style="color: var(--text-muted);"><span style="color:#00ff00;">✅</span> <strong style="color: #FF8C00;">K706 / QuickFish</strong> — Звонки и фары проверены в машине; онлайн-режим не проверялся</li>
+                    <li style="color: var(--text-muted);"><span style="color:#FFC107;">🟡</span> <strong style="color: #FF8C00;">Junsun V7 / MT8768</strong> — Поддерживается, в 6.1 не проверялось</li>
+                    <li style="color: var(--text-muted);"><span style="color:#888;">⚪</span> <strong style="color: #FF8C00;">SPD (Junsun V9 Plus), Jancar, FYT / Teyes, MTK8259_8667</strong> — Поддерживается, в 6.1 на устройстве не проверялось</li>
                 </ul>
             </div>
         </section>
@@ -358,9 +396,9 @@
                 <div class="ui-panel" style="padding: 1.5rem; border-left: 4px solid #00ff00;">
                     <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 0.5rem;">
                         <span style="font-size: 1.5rem;">✅</span>
-                        <h3 class="bebas-text" style="margin: 0; color: #FF8C00;">Текущая - v6.0</h3>
+                        <h3 class="bebas-text" style="margin: 0; color: #FF8C00;">Текущая - v6.1</h3>
                     </div>
-                    <p style="color: var(--text-muted); margin: 0;">NWD (QS, G5) и MT8163 без оригинального приложения радио, поток для каждой станции, логотип Dial и APK 8,4 МБ. Не проверено на реальном оборудовании: K706, SPD, Jancar, FYT и MTK8259_8667.</p>
+                    <p style="color: var(--text-muted); margin: 0;">Онлайн-режим для сохранённых станций, новое меню, ночной режим по фарам и улучшения для NWD, K706 и MT8163.</p>
                     <div style="margin-top: 1rem; background: rgba(0,255,0,0.1); border-radius: 8px; overflow: hidden;">
                         <div style="background: #00ff00; height: 8px; width: 100%; transition: width 0.3s;"></div>
                     </div>

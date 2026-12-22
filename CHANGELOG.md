@@ -1,3 +1,34 @@
+## [6.1] - 2026-12-22
+
+*Modo online para escuchar las memorias por internet, menú más corto y mejoras en NWD, K706 y MT8163. `versionCode` **92**, `versionName` **6.1**.*
+
+### Novedades
+- **Modo online**: pulsa el icono de la nube y tus memorias suenan por internet. Cambias de emisora como siempre, en la pantalla o con el volante. Otra pulsación vuelve a la FM.
+  - Icono con su color normal: FM. Amarillo: conectando o esperando internet. Rojo: sonando por internet.
+  - Buscar emisora o mover la frecuencia a mano vuelve a la FM. Una memoria sin emisión por internet avisa y vuelve a la FM.
+  - Si se va internet, espera en silencio y sigue sola al volver. Al abrir la app siempre empieza en FM.
+- **Menú de opciones más corto**: todo el aspecto está en **Apariencia**, con el diseño de pantalla y el **Modo noche**.
+- **NWD: modo noche con las luces del coche**, con interruptor en Modo noche.
+
+### Mejoras y correcciones
+- **NWD**: se ve el nombre y el texto de emisoras que antes salían sin ellos, y el indicador de tráfico es el real.
+- **K706**: la FM calla durante toda la llamada y vuelve al colgar; no suena encima de otra app de música; modo noche con las luces corregido.
+- **MT8163**: al encender vuelve a la última emisora, no a 87.5.
+- El tipo de música ya no se pierde al arrancar.
+- El icono de la nube aparece aunque la radio corrija su hora al arrancar.
+- «Acerca de» muestra la licencia y dónde está el código.
+
+### Agradecimientos
+- **@cborgon** y **@Jose_Francisco**, por sus pruebas en K706. También aparecen en la app, en «Agradecimientos».
+
+### Probado en equipo
+- **NWD (QS, G5)**: todas las novedades.
+- **K706**: llamadas y luces. **MT8163**: arranque en la última emisora.
+
+### Sin probar en equipo
+- Modo online en K706 y MT8163.
+- Junsun V7 / MT8768, SPD, Jancar, FYT y MTK8259_8667.
+
 ## [6.0] - 2026-12-15
 
 *Primera versión de la línea 6: la radio ya no depende de la app original en NWD y MT8163, APK de 20,5 a 8,4 MB y stream propio por emisora. `versionCode` **74**, `versionName` **6.0**.*

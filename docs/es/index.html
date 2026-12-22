@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>OpenRadioFM | Automotive Open Source</title>
     <meta name="description"
-        content="OpenRadioFM v6.0: radio FM para Android Head Units con soporte Junsun V7 (MT8768) y MT8163, modo Online/Offline, mandos al volante y compatibilidad universal.">
+        content="OpenRadioFM v6.1: radio FM para Android Head Units con soporte Junsun V7 (MT8768) y MT8163, modo Online/Offline, mandos al volante y compatibilidad universal.">
     <link rel="icon" type="image/png" sizes="64x64" href="../img/favicon-64.png">
     <link rel="apple-touch-icon" href="../img/icon-192.png">
     <link rel="stylesheet" href="../css/style.css">
@@ -24,7 +24,7 @@
         <nav>
             <div class="logo-container">
                 <div class="logo-text orbitron-text">
-                    <span class="logo-title-line">OPENRADIOFM <span>v6.0</span></span>
+                    <span class="logo-title-line">OPENRADIOFM <span>v6.1</span></span>
                     <span class="logo-tagline">(NWD · MT8163 · JUNSUN V7 · K706 · SPD · FYT · JANCAR)</span>
                 </div>
             </div>
@@ -46,7 +46,7 @@
                 <p class="app-desc">
                     Personaliza la instrumentación de tu vehículo con potencia de bajo nivel. Extrae firmware, audita
                     RDS y toma el control total. Optimizado para pantallas <strong>1024x600 y superiores</strong>.
-                    En <strong>6.0</strong>: <strong>NWD (QS, G5)</strong> y <strong>MT8163</strong> sin depender de la radio original, <strong>stream por emisora</strong>, logo nuevo y APK más ligero (8,4 MB); mantiene Online/Offline FUSION, mandos al volante y 13 idiomas.
+                    En <strong>6.1</strong>: <strong>modo online</strong> para escuchar tus memorias por internet, menú más corto y modo noche con las luces del coche.
                 </p>
                 <div class="hero-actions">
                     <a href="https://github.com/kapi21/OpenRadioFM/releases/latest" class="btn btn-primary">Descarga
@@ -57,6 +57,43 @@
             <div class="hero-visual">
                 <div class="hero-logo-wrap">
                     <img src="../editor/logo.png" alt="OpenRadioFM" class="hero-app-logo" width="320" height="320">
+                </div>
+            </div>
+        </section>
+
+        <!-- What's new v6.1 -->
+        <section id="v61" class="features">
+            <h2 class="orbitron-text section-title">Novedades de la 6.1 y cómo usarlas</h2>
+            <div class="features-grid">
+                <div class="ui-panel feature-card">
+                    <span class="feature-icon">📡</span>
+                    <h3 class="bebas-text">Tus memorias por internet</h3>
+                    <p>Pulsa el icono de la nube y cambia de memoria como siempre, en la pantalla o con el volante. Pulsa otra vez para volver a la FM. Amarillo: conectando. Rojo: sonando por internet. Gasta datos.</p>
+                </div>
+                <div class="ui-panel feature-card">
+                    <span class="feature-icon">☁️</span>
+                    <h3 class="bebas-text">¿No ves la nube?</h3>
+                    <p>Comprueba que la radio tiene internet. Después abre el menú de opciones y desactiva «Modo Fuera de Línea». Con algunos iconos, la nube son dos flechas en círculo.</p>
+                </div>
+                <div class="ui-panel feature-card">
+                    <span class="feature-icon">🛞</span>
+                    <h3 class="bebas-text">Memorias con el volante</h3>
+                    <p>En el menú de opciones, entra en «Mandos volante NEXT/PREV» y elige «Preset (memorias)».</p>
+                </div>
+                <div class="ui-panel feature-card">
+                    <span class="feature-icon">🎨</span>
+                    <h3 class="bebas-text">Menú más corto</h3>
+                    <p>Todo el aspecto está junto en «Apariencia»: diseño de pantalla, colores, letra, fondo, iconos y modo noche.</p>
+                </div>
+                <div class="ui-panel feature-card">
+                    <span class="feature-icon">🌙</span>
+                    <h3 class="bebas-text">Noche con las luces del coche</h3>
+                    <p>En NWD y K706 la pantalla se oscurece al encender las luces del coche. Viene activado.</p>
+                </div>
+                <div class="ui-panel feature-card">
+                    <span class="feature-icon">🙌</span>
+                    <h3 class="bebas-text">Gracias a los testers</h3>
+                    <p>@cborgon y @Jose_Francisco, por sus pruebas en K706.</p>
                 </div>
             </div>
         </section>
@@ -142,16 +179,17 @@
             </div>
         </section>
 
-        <!-- Devices v6.0 -->
+        <!-- Devices v6.1 -->
         <section id="devices" style="margin: 3rem 0;">
             <h2 class="orbitron-text section-title">Dispositivos Compatibles</h2>
-            <p style="text-align: center; margin-bottom: 2rem; color: var(--text-muted);">Estado de cada plataforma en la versión 6.0</p>
+            <p style="text-align: center; margin-bottom: 2rem; color: var(--text-muted);">Estado de cada plataforma en la versión 6.1</p>
             <div class="ui-panel" style="padding: 2rem; max-width: 820px; margin: 0 auto;">
                 <ul style="list-style: none; padding: 0; margin: 0; display: grid; gap: 1rem;">
-                    <li style="color: var(--text-muted);"><span style="color:#00ff00;">✅</span> <strong style="color: #FF8C00;">NWD (QS, G5)</strong> — Probado en equipo en la 6.0</li>
-                    <li style="color: var(--text-muted);"><span style="color:#00ff00;">✅</span> <strong style="color: #FF8C00;">MT8163 (Topway / Eonon / Junsun V1 Pro)</strong> — Probado en equipo en la 6.0</li>
-                    <li style="color: var(--text-muted);"><span style="color:#FFC107;">🟡</span> <strong style="color: #FF8C00;">Junsun V7 / MT8768</strong> — Mismo camino que en la 5.8 (sin probar en la 6.0)</li>
-                    <li style="color: var(--text-muted);"><span style="color:#888;">⚪</span> <strong style="color: #FF8C00;">K706 / QuickFish, SPD (Junsun V9 Plus), Jancar, FYT / Teyes, MTK8259_8667</strong> — Compatible, sin probar en equipo en la 6.0</li>
+                    <li style="color: var(--text-muted);"><span style="color:#00ff00;">✅</span> <strong style="color: #FF8C00;">NWD (QS, G5)</strong> — Probado en equipo con todo lo nuevo de la 6.1</li>
+                    <li style="color: var(--text-muted);"><span style="color:#00ff00;">✅</span> <strong style="color: #FF8C00;">MT8163 (Topway / Eonon / Junsun V1 Pro)</strong> — Probado en equipo; modo online de la 6.1 sin probar</li>
+                    <li style="color: var(--text-muted);"><span style="color:#00ff00;">✅</span> <strong style="color: #FF8C00;">K706 / QuickFish</strong> — Llamadas y luces probadas en el coche; modo online sin probar</li>
+                    <li style="color: var(--text-muted);"><span style="color:#FFC107;">🟡</span> <strong style="color: #FF8C00;">Junsun V7 / MT8768</strong> — Compatible, sin probar en la 6.1</li>
+                    <li style="color: var(--text-muted);"><span style="color:#888;">⚪</span> <strong style="color: #FF8C00;">SPD (Junsun V9 Plus), Jancar, FYT / Teyes, MTK8259_8667</strong> — Compatible, sin probar en equipo en la 6.1</li>
                 </ul>
             </div>
         </section>
@@ -360,9 +398,9 @@
                 <div class="ui-panel" style="padding: 1.5rem; border-left: 4px solid #00ff00;">
                     <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 0.5rem;">
                         <span style="font-size: 1.5rem;">✅</span>
-                        <h3 class="bebas-text" style="margin: 0; color: #FF8C00;">Actual - v6.0</h3>
+                        <h3 class="bebas-text" style="margin: 0; color: #FF8C00;">Actual - v6.1</h3>
                     </div>
-                    <p style="color: var(--text-muted); margin: 0;">NWD (QS, G5) y MT8163 sin la radio original, stream por emisora, logo Dial y APK de 8,4 MB. Sin probar en equipo: K706, SPD, Jancar, FYT y MTK8259_8667.</p>
+                    <p style="color: var(--text-muted); margin: 0;">Modo online para las memorias, menú reorganizado, modo noche con las luces del coche y mejoras en NWD, K706 y MT8163.</p>
                     <div style="margin-top: 1rem; background: rgba(0,255,0,0.1); border-radius: 8px; overflow: hidden;">
                         <div style="background: #00ff00; height: 8px; width: 100%; transition: width 0.3s;"></div>
                     </div>

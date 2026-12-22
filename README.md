@@ -1,13 +1,13 @@
 # OpenRadioFM 📻
 
-[![Version](https://img.shields.io/badge/version-v6.0-green.svg)]()
+[![Version](https://img.shields.io/badge/version-v6.1-green.svg)]()
 [![Branch](https://img.shields.io/badge/branch-main-informational.svg)]()
 
 [![License](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Android_4.4+-orange.svg)]()
 [![Hardware](https://img.shields.io/badge/hardware-MT8163_|_MT8768_|_K706_|_NWD_(QS,_G5)_|_MTK8259_8667_|_FYT%2FOEM_|_SPD-purple.svg)]()
 
-**Aplicación de radio FM premium para Android Head Units (v6.0)**, con soporte activo para **K706/QuickFish**, **MT8163 / MT8768 (Junsun V1 Pro / V7)**, plataformas **MTK8259_8667**, **NWD (QS, G5)**, **SPD** y **FYT/Teyes (OEM)**.  
+**Aplicación de radio FM premium para Android Head Units (v6.1)**, con soporte activo para **K706/QuickFish**, **MT8163 / MT8768 (Junsun V1 Pro / V7)**, plataformas **MTK8259_8667**, **NWD (QS, G5)**, **SPD** y **FYT/Teyes (OEM)**.  
 Interfaz Glassmorphism, RDS completo (PS, RT, PTY, AF, TA, TP), explorador visual local de logos con atajos directos, preservación de archivos y conectividad flexible (Online/Offline FUSION).
 
 <div align="center">
@@ -44,6 +44,20 @@ Interfaz Glassmorphism, RDS completo (PS, RT, PTY, AF, TA, TP), explorador visua
 ---
 
 ## 🎯 Funciones Principales
+
+### Novedades de la 6.1 y cómo usarlas
+
+- **📡 Tus memorias por internet:** pulsa el icono de la nube y cambia de memoria como siempre. Amarillo: conectando. Rojo: sonando por internet. Pulsa otra vez para volver a la FM. Gasta datos.
+- **¿No ves la nube?** Comprueba que la radio tiene internet y desactiva «Modo Fuera de Línea» en el menú de opciones.
+- **🛞 Memorias con el volante:** menú de opciones → «Mandos volante NEXT/PREV» → «Preset (memorias)».
+- **🎨 Menú más corto:** todo el aspecto está en «Apariencia», también el modo noche.
+- **🌙 Luces del coche:** en NWD y K706 la pantalla se oscurece al encenderlas.
+
+Probada con todo lo nuevo en **NWD**. En **K706** y **MT8163** falta probar el modo online. Detalle en [`CHANGELOG.md`](CHANGELOG.md).
+
+**🙌 Gracias a los testers @cborgon y @Jose_Francisco** por sus pruebas en K706.
+
+### Versiones anteriores
 
 **6.0** (`versionCode` **74**): **NWD (QS, G5)** y **MT8163** suenan sin depender de la radio original (la original puede quedar activa), **stream por emisora** con buscador radio-browser, logo nuevo «Dial» y APK de 20,5 a 8,4 MB. Sin probar en equipo: K706, SPD, Jancar, FYT, MTK8259_8667 y Junsun V7. Ver [`CHANGELOG.md`](CHANGELOG.md).
 

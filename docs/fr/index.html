@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>OpenRadioFM | Automotive Open Source</title>
     <meta name="description"
-        content="OpenRadioFM v6.0 : radio FM pour Android Head Units avec support Junsun V7 (MT8768) et MT8163, mode En ligne/Hors ligne, commandes au volant et compatibilité universelle.">
+        content="OpenRadioFM v6.1 : radio FM pour Android Head Units avec support Junsun V7 (MT8768) et MT8163, mode En ligne/Hors ligne, commandes au volant et compatibilité universelle.">
     <link rel="icon" type="image/png" sizes="64x64" href="../img/favicon-64.png">
     <link rel="apple-touch-icon" href="../img/icon-192.png">
     <link rel="stylesheet" href="../css/style.css">
@@ -23,7 +23,7 @@
         <nav>
             <div class="logo-container">
                 <div class="logo-text orbitron-text">
-                    <span class="logo-title-line">OPENRADIOFM <span>v6.0</span></span>
+                    <span class="logo-title-line">OPENRADIOFM <span>v6.1</span></span>
                     <span class="logo-tagline">(NWD · MT8163 · JUNSUN V7 · K706 · SPD · FYT · JANCAR)</span>
                 </div>
             </div>
@@ -46,7 +46,7 @@
                     Personnalisez l'instrumentation de votre véhicule avec une puissance de bas niveau. Extrayez le
                     firmware, auditez le RDS et prenez le contrôle total. Optimisé pour les écrans <strong>1024x600 et
                         plus</strong>.
-                    En version <strong>6.0</strong> : <strong>NWD (QS, G5)</strong> et <strong>MT8163</strong> sans l'application radio d'origine, <strong>flux par station</strong>, nouveau logo et APK plus léger (8,4 Mo) ; conserve FUSION Online/Offline, commandes au volant en arrière-plan et 13 langues.
+                    En version <strong>6.1</strong> : <strong>mode en ligne</strong> pour écouter vos stations mémorisées par internet, menu plus court et mode nuit avec les phares.
                 </p>
                 <div class="hero-actions">
                     <a href="https://github.com/kapi21/OpenRadioFM/releases/latest" class="btn btn-primary">Télécharger
@@ -57,6 +57,43 @@
             <div class="hero-visual">
                 <div class="hero-logo-wrap">
                     <img src="../editor/logo.png" alt="OpenRadioFM" class="hero-app-logo" width="320" height="320">
+                </div>
+            </div>
+        </section>
+
+        <!-- What's new v6.1 -->
+        <section id="v61" class="features">
+            <h2 class="orbitron-text section-title">Les nouveautés de la 6.1 et comment les utiliser</h2>
+            <div class="features-grid">
+                <div class="ui-panel feature-card">
+                    <span class="feature-icon">📡</span>
+                    <h3 class="bebas-text">Vos stations par internet</h3>
+                    <p>Touchez l'icône du nuage et changez de station mémorisée comme d'habitude, à l'écran ou au volant. Touchez-la à nouveau pour revenir à la FM. Jaune : connexion. Rouge : lecture par internet. Consomme des données.</p>
+                </div>
+                <div class="ui-panel feature-card">
+                    <span class="feature-icon">☁️</span>
+                    <h3 class="bebas-text">Pas de nuage ?</h3>
+                    <p>Vérifiez que la radio a accès à internet. Ouvrez ensuite le menu des options et désactivez le mode hors ligne. Avec certains styles d'icônes, le nuage est remplacé par deux flèches en cercle.</p>
+                </div>
+                <div class="ui-panel feature-card">
+                    <span class="feature-icon">🛞</span>
+                    <h3 class="bebas-text">Stations mémorisées au volant</h3>
+                    <p>Dans le menu des options, ouvrez le réglage NEXT/PREV du volant et choisissez les stations mémorisées.</p>
+                </div>
+                <div class="ui-panel feature-card">
+                    <span class="feature-icon">🎨</span>
+                    <h3 class="bebas-text">Menu plus court</h3>
+                    <p>Tout l'aspect est regroupé dans « Apparence » : disposition, couleurs, police, fond, icônes et mode nuit.</p>
+                </div>
+                <div class="ui-panel feature-card">
+                    <span class="feature-icon">🌙</span>
+                    <h3 class="bebas-text">Mode nuit avec les phares</h3>
+                    <p>Sur NWD et K706, l'écran s'assombrit quand vous allumez les phares. Activé par défaut.</p>
+                </div>
+                <div class="ui-panel feature-card">
+                    <span class="feature-icon">🙌</span>
+                    <h3 class="bebas-text">Merci aux testeurs</h3>
+                    <p>@cborgon et @Jose_Francisco, pour leurs essais sur K706.</p>
                 </div>
             </div>
         </section>
@@ -116,16 +153,17 @@
             </div>
         </section>
 
-        <!-- Devices v6.0 -->
+        <!-- Devices v6.1 -->
         <section id="devices" style="margin: 3rem 0;">
             <h2 class="orbitron-text section-title">Appareils compatibles</h2>
-            <p style="text-align: center; margin-bottom: 2rem; color: var(--text-muted);">État de chaque plateforme dans la version 6.0</p>
+            <p style="text-align: center; margin-bottom: 2rem; color: var(--text-muted);">État de chaque plateforme dans la version 6.1</p>
             <div class="ui-panel" style="padding: 2rem; max-width: 820px; margin: 0 auto;">
                 <ul style="list-style: none; padding: 0; margin: 0; display: grid; gap: 1rem;">
-                    <li style="color: var(--text-muted);"><span style="color:#00ff00;">✅</span> <strong style="color: #FF8C00;">NWD (QS, G5)</strong> — Testé sur matériel en 6.0</li>
-                    <li style="color: var(--text-muted);"><span style="color:#00ff00;">✅</span> <strong style="color: #FF8C00;">MT8163 (Topway / Eonon / Junsun V1 Pro)</strong> — Testé sur matériel en 6.0</li>
-                    <li style="color: var(--text-muted);"><span style="color:#FFC107;">🟡</span> <strong style="color: #FF8C00;">Junsun V7 / MT8768</strong> — Même méthode qu'en 5.8 (non retesté en 6.0)</li>
-                    <li style="color: var(--text-muted);"><span style="color:#888;">⚪</span> <strong style="color: #FF8C00;">K706 / QuickFish, SPD (Junsun V9 Plus), Jancar, FYT / Teyes, MTK8259_8667</strong> — Pris en charge, non testé sur matériel en 6.0</li>
+                    <li style="color: var(--text-muted);"><span style="color:#00ff00;">✅</span> <strong style="color: #FF8C00;">NWD (QS, G5)</strong> — Testé sur matériel avec toutes les nouveautés de la 6.1</li>
+                    <li style="color: var(--text-muted);"><span style="color:#00ff00;">✅</span> <strong style="color: #FF8C00;">MT8163 (Topway / Eonon / Junsun V1 Pro)</strong> — Testé sur matériel ; mode en ligne de la 6.1 non testé</li>
+                    <li style="color: var(--text-muted);"><span style="color:#00ff00;">✅</span> <strong style="color: #FF8C00;">K706 / QuickFish</strong> — Appels et phares testés en voiture ; mode en ligne non testé</li>
+                    <li style="color: var(--text-muted);"><span style="color:#FFC107;">🟡</span> <strong style="color: #FF8C00;">Junsun V7 / MT8768</strong> — Pris en charge, non testé en 6.1</li>
+                    <li style="color: var(--text-muted);"><span style="color:#888;">⚪</span> <strong style="color: #FF8C00;">SPD (Junsun V9 Plus), Jancar, FYT / Teyes, MTK8259_8667</strong> — Pris en charge, non testé sur matériel en 6.1</li>
                 </ul>
             </div>
         </section>

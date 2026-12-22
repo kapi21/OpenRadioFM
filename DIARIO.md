@@ -2,6 +2,10 @@
 
 Qué se hizo cada día, lo más reciente arriba. Estado actual y pendientes: `HANDOFF.md`.
 
+## 2026-12-22
+- Modo online continuo (tarea 8), alphas 10 a 14. En el NWD aparecieron tres fallos: el icono de la nube no salía si la radio corregía la hora al arrancar, el seek y el volante no paraban el stream, y al volver a FM se cortaba la búsqueda. Corregidos y probados por Jaime en su NWD. Commit `6d94ba54`.
+- 6.1 preparada (versionCode 92): licencia en «Acerca de», novedades y guía para usuario básico, README, web en 7 idiomas y mensaje de Telegram. 48 pruebas en PC. Sin publicar.
+
 ## 2026-12-21
 - K706 alpha4: la FM volvía a los 8 s de llamada. El equipo no cambia el modo de audio en llamadas BT y nuestra espera caducaba, así que le quitábamos el audio a la llamada.
 - 6.0.1-alpha5 (versionCode 81): la FM espera a que Android devuelva el audio al colgar. 19 pruebas en PC.

@@ -1,9 +1,14 @@
 # HANDOFF — OpenRadioFM (único handoff activo)
 
-_Última sesión: 2026-12-21 — K706 **alpha5 probada en coche: llamadas resueltas**, commit `5e12a099`; **menú nuevo fusionado en `main`** y APK **alpha6** (menú + K706) **OK según Jaime**; NWD **nwd-alpha1 probada en coche** (`5264da23`) y también fusionada. **alpha9 probada en el NWD: género al arrancar y modo noche con las luces.** Antes, 2026-12-20 (tarde): **menú de opciones nuevo (tarea 9)** en la rama `menu-opciones`: submenús Apariencia y Modo noche, agradecimientos de vuelta con los testers K706; APK `6.0.1-menu-alpha2` en `H:\` sin probar._
+_Última sesión: 2026-12-22 — **6.1 preparada (versionCode 92), sin publicar**: modo online continuo hecho y probado en el NWD por Jaime (`6d94ba54`), rama `modo-online`, sin fusionar ni subir._
+
+_Anterior: 2026-12-21 — K706 **alpha5 probada en coche: llamadas resueltas**, commit `5e12a099`; **menú nuevo fusionado en `main`** y APK **alpha6** (menú + K706) **OK según Jaime**; NWD **nwd-alpha1 probada en coche** (`5264da23`) y también fusionada. **alpha9 probada en el NWD: género al arrancar y modo noche con las luces.** Antes, 2026-12-20 (tarde): **menú de opciones nuevo (tarea 9)** en la rama `menu-opciones`: submenús Apariencia y Modo noche, agradecimientos de vuelta con los testers K706; APK `6.0.1-menu-alpha2` en `H:\` sin probar._
 
 ## Próxima sesión
-0. **Empezar por el modo online continuo (tarea 8, más abajo)**, decidido por Jaime el 21-dic. Reglas ya cerradas ahí; el código de partida es `StreamingUiCoordinator.java` (~162). `main` limpio y en GitHub: hacerlo en rama nueva desde ahí.
+0. **Publicar la 6.1 si no se ha hecho** (con el OK de Jaime): fusionar `modo-online` en `main`, push (actualiza la web), tag `v6.1` y release en GitHub con `_RELEASES/OpenRadioFM.v6.1.apk` y el texto de `_RELEASES/NOTAS_6.1.md`; mensaje para Telegram en `_RELEASES/MENSAJE_TELEGRAM_6.1.md`.
+   - APK: MD5 `503ABC06…`, misma firma que la 6.0, 48 pruebas en PC OK. La 6.1 es la alpha14 probada más la línea de licencia en «Acerca de»; **la APK 6.1 en sí no se ha abierto en un equipo**.
+   - ~~Tarea 8 (modo online)~~ hecha: `OnlineModeState`, `StreamRetryPolicy`, `StreamingUiCoordinator`. **Sin probar en K706 ni MT8163.** El aviso de sesión cambia `mLastFreq` antes que el motor: por eso se decide en `EngineCallbackCoordinator`. Se vuelve a FM con la frecuencia quieta 500 ms.
+   - Mismo fallo de reloj (hora del sistema en vez de tiempo desde el arranque) pendiente en `RootRDSSource`.
 1. ~~K706 alpha5~~: probada por el tester y en `main` (`5e12a099`).
 2. ~~NWD nwd-alpha1~~: «perfecto» en el coche; commit `5264da23`, fusionada en `main` (`4fa13caf`).
 3. ~~Menú nuevo~~: Jaime lo da por bueno (alpha6). `main` (en GitHub) lleva K706 + menú + NWD.
