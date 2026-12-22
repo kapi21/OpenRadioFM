@@ -5,17 +5,20 @@ _Última sesión: 2026-12-22 — **6.1 publicada (versionCode 92)**: https://git
 _Anterior: 2026-12-21 — K706 **alpha5 probada en coche: llamadas resueltas**, commit `5e12a099`; **menú nuevo fusionado en `main`** y APK **alpha6** (menú + K706) **OK según Jaime**; NWD **nwd-alpha1 probada en coche** (`5264da23`) y también fusionada. **alpha9 probada en el NWD: género al arrancar y modo noche con las luces.** Antes, 2026-12-20 (tarde): **menú de opciones nuevo (tarea 9)** en la rama `menu-opciones`: submenús Apariencia y Modo noche, agradecimientos de vuelta con los testers K706; APK `6.0.1-menu-alpha2` en `H:\` sin probar._
 
 ## Próxima sesión
-0. **6.1 publicada el 22-dic** (release, tag `v6.1` y web). Pendiente: que Jaime mande `_RELEASES/MENSAJE_TELEGRAM_6.1.md`, abrir la 6.1 en un equipo y recoger opiniones del modo online en K706 y MT8163.
-   - APK: MD5 `503ABC06…`, misma firma que la 6.0, 48 pruebas en PC OK. La 6.1 es la alpha14 probada más la línea de licencia en «Acerca de»; **la APK 6.1 en sí no se ha abierto en un equipo**.
-   - ~~Tarea 8 (modo online)~~ hecha: `OnlineModeState`, `StreamRetryPolicy`, `StreamingUiCoordinator`. **Sin probar en K706 ni MT8163.** El aviso de sesión cambia `mLastFreq` antes que el motor: por eso se decide en `EngineCallbackCoordinator`. Se vuelve a FM con la frecuencia quieta 500 ms.
-   - Mismo fallo de reloj (hora del sistema en vez de tiempo desde el arranque) pendiente en `RootRDSSource`.
-1. ~~K706 alpha5~~: probada por el tester y en `main` (`5e12a099`).
-2. ~~NWD nwd-alpha1~~: «perfecto» en el coche; commit `5264da23`, fusionada en `main` (`4fa13caf`).
-3. ~~Menú nuevo~~: Jaime lo da por bueno (alpha6). `main` (en GitHub) lleva K706 + menú + NWD.
-   - **alpha9** (todo junto): `_RELEASES/OpenRadioFM - v6.0.1-alpha9-TEST.apk` (versionCode 86, MD5 `FD30BEDA…`, misma firma, 32 pruebas en PC OK), instalada en el NWD de Jaime. **Falta que el tester de K706 repita una llamada con ella.** Después, preparar la 6.0.1.
-   - Género al arrancar (`873e4772`): `StatusRefreshCoordinator` limpiaba el RDS y no reponía el PTY; vale para todos los motores.
-   - Luces en NWD (`3e782e89`): `NwdCarSignals` lee `mcu_light_state` → `NightModeManager.onCarLights`; interruptor `pref_night_car_lights` en Modo noche. `mcu_backcar_state` avisa, pero **Jaime no nota cambios de volumen en marcha atrás**; el freno de mano no se ha visto en 1. Los dos solo se registran: Jaime no los considera importantes. Resto de ideas del MCU en `INFORMES/PRUEBA_KERNEL_NWD.md` (búsqueda por MCU con dt 0x11, sensibilidad).
-4. **MCU del NWD, agotado (21-dic):** no manda PI ni nivel de señal; el controlador Si47925 cargado es para otros modelos (DSP 8/9/17; el de Jaime es 4). Detalle en `INFORMES/PRUEBA_KERNEL_NWD.md` (local, fuera de git).
+1. **Abrir la 6.1 en un equipo** (la APK publicada no se ha abierto en ninguno; es la alpha14 probada más una línea en «Acerca de») y probar la actualización 6.0 → 6.1 conservando memorias.
+2. **Telegram:** lo manda Jaime; texto en `_RELEASES/MENSAJE_TELEGRAM_6.1.md`.
+3. **Recoger opiniones del modo online en K706 y MT8163** (sin probar ahí) y de una llamada en K706 con la 6.1.
+4. Pendientes menores: `RootRDSSource` usa la hora del sistema (mismo fallo de reloj corregido en el icono de la nube); limpieza de layouts (tarea 10); cadenas STREAM/buscador solo en es/en; OK por escrito del colaborador del V7 a la GPL-3.0; en la web, algunos títulos muestran las vocales con tilde en otra letra (la tipografía no las trae).
+5. **MCU del NWD, agotado (21-dic):** no manda PI ni nivel de señal; el controlador Si47925 cargado es para otros modelos (DSP 8/9/17; el de Jaime es 4). Detalle en `INFORMES/PRUEBA_KERNEL_NWD.md` (local, fuera de git).
+
+## Hecho reciente (2026-12-22 — modo online continuo y release 6.1)
+- **Release 6.1:** https://github.com/kapi21/OpenRadioFM/releases/tag/v6.1 (tag `v6.1` en `fac63f27`, Latest). APK `_RELEASES/OpenRadioFM.v6.1.apk`: versionCode 92, 8,4 MB, MD5 `503ABC06…`, SHA-256 `4916b673…`, misma firma que la 6.0, 48 pruebas en PC OK. Copiada a `H:\`. Web al día en 7 idiomas.
+- **Modo online (tarea 8, `6d94ba54`):** `OnlineModeState`, `StreamRetryPolicy`, `StreamingUiCoordinator`. Probado por Jaime en el NWD (alpha14). El icono solo sale con internet y «Modo Fuera de Línea» desactivado.
+  - Reglas: cambiar de memoria sigue online; seek, paso manual, cambio de banda o memoria sin stream vuelven a FM; sin internet espera en silencio y reintenta; no se recuerda al reabrir.
+  - El aviso de sesión cambia `mLastFreq` antes que el motor, por eso se decide en `EngineCallbackCoordinator`.
+  - Se vuelve a FM con la frecuencia quieta 500 ms (máx. 10 s): K706 y MT8163 no avisan de que están buscando.
+  - El icono y el modo noche usan `SystemClock.elapsedRealtime()`: la hora de la radio salta al arrancar.
+- **«Acerca de»:** línea con GPL-3.0 y el enlace al código. Los testers K706 siguen en «Agradecimientos».
 
 ## Hecho reciente (2026-12-21 — NWD: nombre y RadioText en emisoras sin TP; rama `nwd-rds-tp`)
 - **Rama `nwd-rds-tp`** (commit `5264da23`), **fusionada con `main` el 21-dic sin conflictos** (`4fa13caf`).
@@ -40,7 +43,6 @@ _Anterior: 2026-12-21 — K706 **alpha5 probada en coche: llamadas resueltas**, 
 - **Comprobado tras fusionar:** `K706EngineeringDialog` y `MainActivity` usan las mismas claves `pref_hw_*` (luces, marcha atrás, freno de mano). Las APK menu-alpha1/2 no lo llevan: sustituidas por la alpha6.
 - **APK:** `_RELEASES/OpenRadioFM - v6.0.1-menu-alpha1-TEST.apk` (versionCode 79 solo en el APK, MD5 `A0E249C2…`, misma firma; copiada a `H:\`). **No lleva la alpha4 de K706**: solo para probar el menú en MT8163/NWD. `assembleRelease` + tests OK.
 - **Jaime (20-dic, tras un vistazo rápido): vuelven los agradecimientos** (cambia la decisión de quitarlos de la app en la 6.0.1): fila «Agradecimientos» bajo «Acerca de» y `dialog_acknowledgements.xml` restaurados, con línea nueva `ack_testers_k706` («Pruebas en K706: @cborgon y @Jose_Francisco», 13 idiomas). **APK:** `_RELEASES/OpenRadioFM - v6.0.1-menu-alpha2-TEST.apk` (versionCode 80, MD5 `E135870E…`, misma firma). Copiada a `H:\`.
-- **Modo online continuo (tarea 8): NO hecho**, sigue pendiente.
 
 ## Hecho anterior (2026-12-20 — K706: resultados de la alpha2 y 6.0.1-alpha4)
 - **Prueba en coche (tester @cborgon):** `..\PRUEBAS_alpha2 resultados.txt` + `..\radio_activity_20261220_092934.log`. Bien: luces, freno de mano (eléctrico), BT, cortes, nombres tras Power, tildes. Mal: 3 marcha atrás (su pantalla con CANBUS ni activa la cámara: aparcado), 4 **FM sonando durante la llamada**, 5 con otra app de música **entra la FM** al colgar, 10 no arranca sola al encender (**no es fallo: decisión de Jaime, la app se abre cuando la abre el usuario; no hacer autoarranque**).
@@ -153,8 +155,8 @@ _Anterior: 2026-12-21 — K706 **alpha5 probada en coche: llamadas resueltas**, 
   frecuencia o con `bandCycle`. El MCU sigue creyendo FM2 (no afecta).
 - jadx 1.5.0 se cuelga con ese APK OEM; `apktool d -r` (en `_ASSETS/descompilados/herramientas/`) va bien.
 
-## Estado actual — 6.0 publicada (2026-12-15)
-- **Release:** https://github.com/kapi21/OpenRadioFM/releases/tag/v6.0 (Latest). APK `_RELEASES/OpenRadioFM — v6.0.apk`: versionCode 74, 8,4 MB,
+## Estado de la 6.0 (2026-12-15; la actual es la 6.1)
+- **Release:** https://github.com/kapi21/OpenRadioFM/releases/tag/v6.0. APK `_RELEASES/OpenRadioFM — v6.0.apk`: versionCode 74, 8,4 MB,
   firma = clave debug de Android, la misma que la 5.8 (SHA-256 `6d023766…`). Tag `v6.0` → `75230fdd`: la release se borró y recreó al
   cambiar la licencia. `main` y `v6` con push, en el mismo commit.
 - **Licencia: GPL-3.0 desde la 6.0** (LICENSE, README, CHANGELOG, pies de la web). La 5.8 y anteriores siguen en Apache 2.0.
@@ -175,7 +177,7 @@ _Anterior: 2026-12-21 — K706 **alpha5 probada en coche: llamadas resueltas**, 
 4. Publicar el mensaje en el grupo de Telegram de Radios Android (borrador hecho en la sesión).
 5. K706: llamadas OK con la alpha5 (arriba). Recomendable pasar la build al de MTK8259_8667 (siguen sin probar SPD, Jancar, FYT, MTK8259_8667 y V7).
 7. Issue de un desarrollador (BRAXIII) sobre RDS en RK3326/RK01: respuesta redactada en la sesión (clase oculta `android.radio.RadioPlayer` + callback HCN, sin probar en RK01); publicarla si no se ha hecho. Historial con APKs antiguos: se deja (reescribirlo rompería tags y hashes).
-8. **Próxima release — modo online continuo (pedido por Jaime el 20-dic-2026):** con internet y el botón cloud activado, el usuario pasa de memoria en memoria usando solo los enlaces stream, sin volver a la FM, hasta que desactive el botón cloud. Si hace seek, el modo online se desactiva (vuelve a FM). Decidido por Jaime (20-dic): una memoria **sin enlace stream vuelve a FM** (y el modo online se desactiva); el modo **no se recuerda** al reabrir la app: arranca en FM hasta que el usuario vuelva a pulsar el botón cloud. **Activación (decidido 20-dic): el propio botón cloud es el interruptor del modo**, sin opción en menús (el de opciones está saturado): pulsación corta = entrar/salir de online (hoy ya pone/para el stream de la emisora actual, `StreamingUiCoordinator.java:162`); el cambio es que al cambiar de memoria con el stream sonando siga en online en vez de volver a FM. La pulsación larga sigue siendo «recargar datos de la emisora».
+8. ✅ **Hecho en la 6.1 — modo online continuo (pedido por Jaime el 20-dic-2026):** con internet y el botón cloud activado, el usuario pasa de memoria en memoria usando solo los enlaces stream, sin volver a la FM, hasta que desactive el botón cloud. Si hace seek, el modo online se desactiva (vuelve a FM). Decidido por Jaime (20-dic): una memoria **sin enlace stream vuelve a FM** (y el modo online se desactiva); el modo **no se recuerda** al reabrir la app: arranca en FM hasta que el usuario vuelva a pulsar el botón cloud. **Activación (decidido 20-dic): el propio botón cloud es el interruptor del modo**, sin opción en menús (el de opciones está saturado): pulsación corta = entrar/salir de online (hoy ya pone/para el stream de la emisora actual, `StreamingUiCoordinator.java:162`); el cambio es que al cambiar de memoria con el stream sonando siga en online en vez de volver a FM. La pulsación larga sigue siendo «recargar datos de la emisora».
 9. **Próxima release — reorganizar el menú de opciones, opción B (decidido por Jaime el 20-dic-2026). HECHO en la rama `menu-opciones` (ver arriba), falta probar y commit.** Los agradecimientos se quedan en la app (Jaime, 20-dic). Auditoría: `dialog_premium_settings.xml` + `DialogManager.showPremiumSettingsDialog()` (botón `btnExtra1`); hoy 23 filas en una lista con scroll. Objetivo: ~9-10 filas.
    - **Limpieza:** quitar la sección «Automatización por hardware» del menú (ya está en `K706EngineeringDialog`, mismas prefs `pref_hw_*`; además `pref_dev_mode_enabled` nunca vuelve a false — `ControlPanelManager.java:234` — y sus 3 textos son literales sin traducir). Quitar `switchLogosOnline` (redundante: al salir de offline se fuerza true). Modo noche automático + horario + logos nocturnos → una fila «Modo noche» con su diálogo. «Ocultar controles» solo visible en layout 3 y «Lado de presets» solo en layout 2. «Acerca de» + «Agradecimientos» → una (los agradecimientos salen de la app en la 6.0.1). Traducir nombres de skins (`ThemeManager.java:24-36`) y el toast «DEVELOPER_MODE: [UNLOCKED]».
    - **Submenú «🎨 Apariencia»:** tarjeta que abre su propio diálogo con tema, tipografía, fondo, iconos, números de presets, relieve HD, logo superior, modo noche y lado de presets.
@@ -367,5 +369,5 @@ adb install -r "C:\@MIS PROYECTOS\K706_RE\OpenRadioFM\_RELEASES\OpenRadioFM — 
 - **Csaba** — V7/MT8768 y MTK8259_8667.
 - **Luis [@luisfandi](https://github.com/luisfandi)** — K706.
 - **Al @a87lv** — pruebas HW.
-- **Luis M-M M (@cborgon)** — tester del K706 (6.0.1-alpha2, prueba en coche del 20-dic-2026). **Va en los créditos de la 6.0.1** como tester de esta versión (pedido por Jaime el 20-dic-2026).
-- **@Jose_Francisco** — tester del K706. **Va en los créditos de la 6.0.1** (pedido por Jaime el 20-dic-2026).
+- **Luis M-M M (@cborgon)** — tester del K706 (6.0.1-alpha2, prueba en coche del 20-dic-2026). **En los créditos de la 6.1** como tester de esta versión (pedido por Jaime el 20-dic-2026).
+- **@Jose_Francisco** — tester del K706. **En los créditos de la 6.1** (pedido por Jaime el 20-dic-2026).
