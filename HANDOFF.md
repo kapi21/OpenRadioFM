@@ -12,13 +12,13 @@ _Anterior: 2026-12-21 — K706 **alpha5 probada en coche: llamadas resueltas**, 
 5. **MCU del NWD, agotado (21-dic):** no manda PI ni nivel de señal; el controlador Si47925 cargado es para otros modelos (DSP 8/9/17; el de Jaime es 4). Detalle en `INFORMES/PRUEBA_KERNEL_NWD.md` (local, fuera de git).
 
 ## Hecho reciente (2026-12-22 — modo online continuo y release 6.1)
-- **Release 6.1:** https://github.com/kapi21/OpenRadioFM/releases/tag/v6.1 (tag `v6.1` en `fac63f27`, Latest). APK `_RELEASES/OpenRadioFM.v6.1.apk`: versionCode 92, 8,4 MB, MD5 `503ABC06…`, SHA-256 `4916b673…`, misma firma que la 6.0, 48 pruebas en PC OK. Copiada a `H:\`. Web al día en 7 idiomas.
+- **Release 6.1:** https://github.com/kapi21/OpenRadioFM/releases/tag/v6.1 (tag `v6.1` en `fac63f27`, Latest; la APK sale de un commit posterior de `main`). APK `_RELEASES/OpenRadioFM.v6.1.apk`: versionCode 92, 8,4 MB, MD5 `8FDA32F8…`, SHA-256 `f8b9dc75…` (sustituida el mismo 22-dic; la primera, `503ABC06…`, tuvo 4 descargas y solo difiere en los textos de abajo), misma firma que la 6.0, 48 pruebas en PC OK. Copiada a `H:\`. Web al día en 7 idiomas.
 - **Modo online (tarea 8, `6d94ba54`):** `OnlineModeState`, `StreamRetryPolicy`, `StreamingUiCoordinator`. Probado por Jaime en el NWD (alpha14). El icono solo sale con internet y «Modo Fuera de Línea» desactivado.
   - Reglas: cambiar de memoria sigue online; seek, paso manual, cambio de banda o memoria sin stream vuelven a FM; sin internet espera en silencio y reintenta; no se recuerda al reabrir.
   - El aviso de sesión cambia `mLastFreq` antes que el motor, por eso se decide en `EngineCallbackCoordinator`.
   - Se vuelve a FM con la frecuencia quieta 500 ms (máx. 10 s): K706 y MT8163 no avisan de que están buscando.
   - El icono y el modo noche usan `SystemClock.elapsedRealtime()`: la hora de la radio salta al arrancar.
-- **«Acerca de»:** línea con GPL-3.0 y el enlace al código. Los testers K706 siguen en «Agradecimientos».
+- **«Acerca de»:** línea con GPL-3.0 y el enlace al código. Solo desarrolladores (Jimmy80, Csaba, Alessandro). En «🙌 Agradecimientos»: grupo de Telegram, @cborgon, @Jose_Francisco, Luis @luisfandi y Al @a87lv.
 
 ## Hecho reciente (2026-12-21 — NWD: nombre y RadioText en emisoras sin TP; rama `nwd-rds-tp`)
 - **Rama `nwd-rds-tp`** (commit `5264da23`), **fusionada con `main` el 21-dic sin conflictos** (`4fa13caf`).

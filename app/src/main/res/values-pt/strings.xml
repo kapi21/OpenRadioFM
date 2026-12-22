@@ -256,7 +256,7 @@
     <string name="about_streaming_logos_by">Streaming &amp; Logos by TDTchannels</string>
 
     <!-- Acknowledgements / QR -->
-    <string name="ack_title">Agradecimentos</string>
+    <string name="ack_title">🙌 Agradecimentos</string>
     <string name="ack_group_telegram">Grupo do Telegram</string>
     <string name="ack_radio_android_espana">Radio Android España</string>
     <string name="ack_note">(obrigado aos admins e aos usuários testadores pelas contribuições)</string>

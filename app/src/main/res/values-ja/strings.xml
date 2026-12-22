@@ -277,7 +277,7 @@
     <string name="about_streaming_logos_by">Streaming &amp; Logos by TDTchannels</string>
 
     <!-- Acknowledgements / QR -->
-    <string name="ack_title">謝辞</string>
+    <string name="ack_title">🙌 謝辞</string>
     <string name="ack_group_telegram">Telegramグループ</string>
     <string name="ack_radio_android_espana">Radio Android España</string>
     <string name="ack_note">(管理者とテスターの貢献に感謝します)</string>
