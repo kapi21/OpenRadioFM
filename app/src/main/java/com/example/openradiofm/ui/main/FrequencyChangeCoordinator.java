@@ -174,10 +174,8 @@ public final class FrequencyChangeCoordinator {
             mHost.getRdsManager().reset(false);
         }
 
-        OnlineStreamManager osm = mHost.getOnlineStreamManager();
-        if (osm != null && (osm.isPlaying() || osm.isLoading())) {
-            osm.stopStream();
-        }
+        // Modo online continuo: seguir con el stream, cambiarlo o volver a FM.
+        mHost.onTunedFrequencyForStream(freq);
 
         mHost.runOnHostUiThread(() -> {
             if (mHost.isHostFinishing() || (android.os.Build.VERSION.SDK_INT >= 17 && mHost.isHostDestroyed())) {

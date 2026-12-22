@@ -16,8 +16,8 @@ public class StatusRefreshCoordinator {
     private static final long NIGHT_MODE_CHECK_INTERVAL_MS = 60000;
 
     private final RadioUiHost mHost;
-    private long mLastDataActivityUiTime = 0;
-    private long mLastNightModeCheckTime = 0;
+    private long mLastDataActivityUiTime = -DATA_ACTIVITY_UI_INTERVAL_MS;
+    private long mLastNightModeCheckTime = -NIGHT_MODE_CHECK_INTERVAL_MS;
 
     public StatusRefreshCoordinator(RadioUiHost host) {
         this.mHost = host;
@@ -26,7 +26,8 @@ public class StatusRefreshCoordinator {
     public void refreshRadioStatus() {
         if (mHost.getRadioEngine() == null) return;
 
-        long now = System.currentTimeMillis();
+        // Reloj monotónico: la hora del sistema puede saltar hacia atrás al sincronizarse tras arrancar.
+        long now = android.os.SystemClock.elapsedRealtime();
         final boolean shouldUpdateDataUi = (now - mLastDataActivityUiTime) >= DATA_ACTIVITY_UI_INTERVAL_MS;
         final boolean shouldCheckNight = (now - mLastNightModeCheckTime) >= NIGHT_MODE_CHECK_INTERVAL_MS;
         if (shouldUpdateDataUi) mLastDataActivityUiTime = now;

@@ -399,6 +399,7 @@
     <string name="toast_no_other_favorites">No hay otros favoritos guardados</string>
     <string name="toast_returning_fm">Volviendo a radio FM…</string>
     <string name="toast_stream_searching">Buscando enlace de streaming…</string>
+    <string name="toast_online_waiting">Sin conexión: esperando a que vuelva internet…</string>
     <string name="toast_stream_starting">Iniciando radio online…</string>
     <string name="toast_stream_unavailable">Streaming no disponible para esta emisora</string>
     <string name="toast_station_load_error">Error al cargar datos de emisora</string>

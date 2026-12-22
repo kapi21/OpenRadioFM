@@ -40,6 +40,15 @@ public class OnlineStreamManager {
     private boolean mIsPlaying = false;
     private StreamListener mListener;
 
+    /** Sube con cada arranque o parada (hilo principal): lo diferido de una sesión anterior no hace nada. */
+    private int mSession = 0;
+    /** Entre {@link #prepareSwitch()} y el arranque del stream nuevo. */
+    private boolean mSwitching = false;
+    // Reintentos del stream actual.
+    private int mAttempts = 0;
+    private boolean mEverPlayed = false;
+    private boolean mWaitingNotified = false;
+
     public interface StreamListener {
         void onStreamStatusChanged(boolean isLoading, boolean isPlaying);
         void onStreamError(String message);
@@ -49,6 +58,9 @@ public class OnlineStreamManager {
 
         /** Tras parar streaming en MT8163: posponer bind a FMPlugService (evita force-stop OEM). */
         default void onStreamStoppedMt8163() {}
+
+        /** Sin conexión: el stream se queda esperando y reintenta. */
+        default void onStreamWaitingForNetwork() {}
     }
 
     public OnlineStreamManager(Context context, PlaybackManager playbackManager) {
@@ -74,37 +86,123 @@ public class OnlineStreamManager {
             return;
         }
 
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            mMainHandler.post(() -> startStream(url));
+            return;
+        }
+        final int session = ++mSession;
+        mAttempts = 0;
+        mEverPlayed = false;
+        mWaitingNotified = false;
+
         // V18.6.5: Si la URL es una playlist M3U/PLS, resolver en segundo plano
         // antes de iniciar ExoPlayer. Los ficheros .m3u son simples listas de texto
         // con la URL real del stream, que ExoPlayer no sabe interpretar directamente.
         String lowerUrl = url.toLowerCase();
         if (lowerUrl.endsWith(".m3u") || lowerUrl.endsWith(".pls")) {
             Log.d(TAG, "Detectada playlist (" + url + "), resolviendo URL real...");
+            // Si ya sonaba otro stream, soltarlo: sus reintentos han quedado sin sesión.
+            if (mExoPlayer != null) {
+                releasePlayer(mExoPlayer);
+                mExoPlayer = null;
+                mSwitching = true;
+            }
+            mIsPlaying = false;
             mIsLoading = true;
             updateUI();
-            AppIoExecutor.execute(() -> {
-                if (mContext instanceof android.app.Activity) {
-                    android.app.Activity a = (android.app.Activity) mContext;
-                    if (a.isFinishing() || a.isDestroyed()) return;
-                }
-                String resolved = resolvePlaylistUrl(url);
-                if (resolved != null && !resolved.isEmpty()) {
-                    Log.d(TAG, "Playlist resuelta: " + resolved);
-                    // Volver al hilo principal para iniciar ExoPlayer  
-                    new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> startStreamDirect(resolved));
-                } else {
-                    Log.e(TAG, "No se pudo resolver la playlist: " + url);
-                    new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
-                        mIsLoading = false;
-                        updateUI();
-                        if (mListener != null) mListener.onStreamError("No se pudo leer la playlist M3U");
-                    });
-                }
-            });
+            resolvePlaylistAndStart(url, session);
             return;
         }
 
         startStreamDirect(url);
+    }
+
+    private void resolvePlaylistAndStart(String url, int session) {
+        AppIoExecutor.execute(() -> {
+            if (mContext instanceof android.app.Activity) {
+                android.app.Activity a = (android.app.Activity) mContext;
+                if (a.isFinishing() || a.isDestroyed()) return;
+            }
+            String resolved = resolvePlaylistUrl(url);
+            // Volver al hilo principal para iniciar ExoPlayer
+            mMainHandler.post(() -> {
+                if (session != mSession) return;
+                if (resolved != null && !resolved.isEmpty()) {
+                    Log.d(TAG, "Playlist resuelta: " + resolved);
+                    mAttempts = 0;
+                    startStreamDirect(resolved);
+                    return;
+                }
+                Log.e(TAG, "No se pudo resolver la playlist: " + url);
+                if (!retryLater(PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED, session,
+                        () -> resolvePlaylistAndStart(url, session))) {
+                    if (mListener != null) mListener.onStreamError("No se pudo leer la playlist M3U");
+                    stopStream();
+                }
+            });
+        });
+    }
+
+    /** Cambio de emisora sin volver a FM: suelta el player y deja el motor en modo stream. */
+    public void prepareSwitch() {
+        mSession++;
+        if (mExoPlayer != null) {
+            releasePlayer(mExoPlayer);
+            mExoPlayer = null;
+        }
+        mIsPlaying = false;
+        mIsLoading = true;
+        mSwitching = true;
+        updateUI();
+    }
+
+    private void releasePlayer(ExoPlayer player) {
+        try {
+            player.stop();
+            player.release(); // ExoPlayer libera automáticamente el AudioFocus al destruirse
+        } catch (Exception e) {
+            Log.e(TAG, "Error liberando ExoPlayer", e);
+        }
+    }
+
+    /**
+     * Programa un reintento si {@link StreamRetryPolicy} lo permite.
+     *
+     * @return {@code false} si hay que abandonar.
+     */
+    private boolean retryLater(int errorCode, int session, Runnable retry) {
+        if (StreamRetryPolicy.decide(errorCode, mEverPlayed, isInternetValidated(mContext), mAttempts)
+                != StreamRetryPolicy.Decision.RETRY) {
+            return false;
+        }
+        mIsPlaying = false;
+        mIsLoading = true;
+        updateUI();
+        if (!mWaitingNotified) {
+            mWaitingNotified = true;
+            if (mListener != null) mListener.onStreamWaitingForNetwork();
+        }
+        mMainHandler.postDelayed(() -> {
+            if (session == mSession) retry.run();
+        }, StreamRetryPolicy.delayMs(mAttempts));
+        mAttempts++;
+        return true;
+    }
+
+    /** Internet comprobada por Android en la red activa. */
+    static boolean isInternetValidated(Context context) {
+        try {
+            android.net.ConnectivityManager cm = (android.net.ConnectivityManager)
+                    context.getSystemService(Context.CONNECTIVITY_SERVICE);
+            android.net.Network net = cm.getActiveNetwork();
+            if (net == null) return false;
+            android.net.NetworkCapabilities caps = cm.getNetworkCapabilities(net);
+            return caps != null
+                    && caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                    && caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     /**
@@ -172,7 +270,16 @@ public class OnlineStreamManager {
             mListener.onBeforeStreamStart();
         }
         // No notificar onStreamStoppedMt8163: es un reinicio de stream, no vuelta a FM.
-        stopStreamInternal(false);
+        if (mExoPlayer != null || mSwitching) {
+            // Ya estamos en modo stream: solo soltar el player, sin handoff ni vuelta a FM.
+            if (mExoPlayer != null) {
+                releasePlayer(mExoPlayer);
+                mExoPlayer = null;
+            }
+        } else {
+            stopStreamInternal(false);
+        }
+        mSwitching = false;
 
         mIsLoading = true;
         updateUI();
@@ -186,7 +293,9 @@ public class OnlineStreamManager {
         }
 
         // 2. Inicializar ExoPlayer
-        mExoPlayer = new ExoPlayer.Builder(mContext).build();
+        final ExoPlayer player = new ExoPlayer.Builder(mContext).build();
+        mExoPlayer = player;
+        final int session = mSession;
         
         // El parámetro 'false' indica que ExoPlayer NO manejará automáticamente el AudioFocus con el sistema.
         // Además, usamos atributos de "Navegación GPS" para engañar al coche. Si usamos USAGE_MEDIA,
@@ -201,6 +310,7 @@ public class OnlineStreamManager {
         mExoPlayer.addListener(new Player.Listener() {
             @Override
             public void onPlaybackStateChanged(int playbackState) {
+                if (player != mExoPlayer) return;
                 switch (playbackState) {
                     case Player.STATE_BUFFERING:
                         mIsLoading = true;
@@ -211,12 +321,18 @@ public class OnlineStreamManager {
                         mIsLoading = false;
                         if (mExoPlayer.getPlayWhenReady()) {
                             mIsPlaying = true;
+                            mAttempts = 0;
+                            mEverPlayed = true;
+                            mWaitingNotified = false;
                             Log.d(TAG, "ExoPlayer reproduciendo: " + finalUrl);
                         }
                         updateUI();
                         break;
                     case Player.STATE_ENDED:
-                        stopStream();
+                        // Un directo no se acaba: es un corte.
+                        handleStreamFailure(player, session,
+                                PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
+                                "El stream ha terminado");
                         break;
                     case Player.STATE_IDLE:
                         break;
@@ -225,6 +341,7 @@ public class OnlineStreamManager {
 
             @Override
             public void onPlayerError(PlaybackException error) {
+                if (player != mExoPlayer) return;
                 String errorCodeName = error.getErrorCodeName();
                 Log.e(TAG, "ExoPlayer Error (" + errorCodeName + "): " + error.getMessage(), error);
                 
@@ -238,10 +355,8 @@ public class OnlineStreamManager {
                     return;
                 }
 
-                if (mListener != null) {
-                    mListener.onStreamError("Error (" + errorCodeName + "): " + error.getMessage());
-                }
-                stopStream();
+                handleStreamFailure(player, session, error.errorCode,
+                        "Error (" + errorCodeName + "): " + error.getMessage());
             }
         });
 
@@ -270,14 +385,34 @@ public class OnlineStreamManager {
         }
     }
 
+    private void handleStreamFailure(ExoPlayer player, int session, int errorCode, String message) {
+        boolean retrying = retryLater(errorCode, session, () -> {
+            if (player != mExoPlayer) return;
+            player.stop(); // Tras STATE_ENDED, prepare() solo vuelve a abrir la conexión desde IDLE.
+            player.seekToDefaultPosition();
+            player.prepare();
+            player.play();
+        });
+        if (retrying) return;
+        if (mListener != null) mListener.onStreamError(message);
+        stopStream();
+    }
+
     public void stopStream() {
+        OnlineModeState.get().deactivate();
         // ExoPlayer debe crearse, pararse y liberarse en el mismo hilo (típicamente principal).
         // K706 (y otros): onFrequencyChanged llega desde el binder AIDL; stopStream() desde ahí
         // dejaba el player sin liberar bien y al abrir otro stream podían sonar dos a la vez.
         if (Looper.myLooper() != Looper.getMainLooper()) {
-            mMainHandler.post(() -> stopStreamInternal(true));
+            mMainHandler.post(() -> {
+                mSession++;
+                mSwitching = false;
+                stopStreamInternal(true);
+            });
             return;
         }
+        mSession++;
+        mSwitching = false;
         stopStreamInternal(true);
     }
 
@@ -318,27 +453,27 @@ public class OnlineStreamManager {
         // Solo aplazar release cuando volvemos a FM (notify=true). Si notify=false venimos de
         // startStreamDirect() al cambiar de URL: liberar ya; si no, el nuevo ExoPlayer coexiste
         // con el anterior y se mezclan dos streams.
-        if (mt8163 && mExoPlayer != null && notifyMt8163DeferredHcn) {
+        final ExoPlayer player = mExoPlayer;
+        mExoPlayer = null;
+        final int session = mSession;
+        if (mt8163 && player != null && notifyMt8163DeferredHcn) {
             mMainHandler.postDelayed(
-                    () -> finishStreamStopAfterExoRelease(notifyMt8163DeferredHcn),
+                    () -> finishStreamStopAfterExoRelease(player, session, notifyMt8163DeferredHcn),
                     MT8163_EXO_RELEASE_AFTER_HANDOFF_MS);
             Log.d(TAG, "MT8163: liberación ExoPlayer diferida " + MT8163_EXO_RELEASE_AFTER_HANDOFF_MS + "ms tras handoff");
             return;
         }
 
-        finishStreamStopAfterExoRelease(notifyMt8163DeferredHcn);
+        finishStreamStopAfterExoRelease(player, session, notifyMt8163DeferredHcn);
     }
 
-    private void finishStreamStopAfterExoRelease(boolean notifyMt8163DeferredHcn) {
-        if (mExoPlayer != null) {
-            try {
-                mExoPlayer.stop();
-                mExoPlayer.release(); // ExoPlayer libera automáticamente el AudioFocus al destruirse
-            } catch (Exception e) {
-                Log.e(TAG, "Error liberando ExoPlayer", e);
-            }
-            mExoPlayer = null;
+    private void finishStreamStopAfterExoRelease(ExoPlayer player, int session,
+            boolean notifyMt8163DeferredHcn) {
+        // El player capturado se libera siempre, aunque la sesión haya cambiado.
+        if (player != null) {
+            releasePlayer(player);
         }
+        if (session != mSession) return;
 
         // Recuperar FM solo cuando el usuario para el stream (notifyMt8163DeferredHcn == true).
         // Si es false, venimos de startStreamDirect(): limpiamos ExoPlayer y enseguida pedimos canal
@@ -353,6 +488,7 @@ public class OnlineStreamManager {
                 }
             } catch (Exception ignored) {}
             mMainHandler.postDelayed(() -> {
+                if (session != mSession) return;
                 if (mPlaybackManager != null) {
                     mPlaybackManager.setMute(false);
                     if (mPlaybackManager.getEngine() != null) {
@@ -412,7 +548,10 @@ public class OnlineStreamManager {
      * streaming activo la app se ocultaba pero ExoPlayer seguía sonando.
      */
     public void stopForPowerOff() {
+        OnlineModeState.get().deactivate();
         Runnable r = () -> {
+            mSession++;
+            mSwitching = false;
             boolean wasActive = mIsPlaying || mIsLoading || mExoPlayer != null;
             mIsLoading = false;
             mIsPlaying = false;
@@ -443,7 +582,10 @@ public class OnlineStreamManager {
     }
 
     public void release() {
+        OnlineModeState.get().deactivate();
         Runnable r = () -> {
+            mSession++;
+            mSwitching = false;
             mIsLoading = false;
             mIsPlaying = false;
             if (mExoPlayer != null) {

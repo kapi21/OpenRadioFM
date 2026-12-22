@@ -574,6 +574,9 @@ public class RadioMediaService extends MediaBrowserServiceCompat {
             public void onPlayFromMediaId(String mediaId, Bundle extras) {
                 try {
                     int freq = parseFreqFromMediaId(mediaId);
+                    if (freq > 0) {
+                        com.example.openradiofm.ui.main.OnlineModeState.get().notePresetTune(freq, SystemClock.elapsedRealtime());
+                    }
                     if (freq > 0 && mEngine != null) {
                         handlePlay();
                         mEngine.tune(freq);
@@ -1227,6 +1230,7 @@ public class RadioMediaService extends MediaBrowserServiceCompat {
             }
             final boolean fmTarget = target > 30000;
             final int targetBand = (fmTarget == (band < 3)) ? band : (fmTarget ? 0 : 3);
+            com.example.openradiofm.ui.main.OnlineModeState.get().notePresetTune(target, SystemClock.elapsedRealtime());
             mNwdPendingPresetFreq = target;
             mNwdPendingPresetBand = targetBand;
             mNwdPendingPresetUptime = now;
@@ -1247,6 +1251,7 @@ public class RadioMediaService extends MediaBrowserServiceCompat {
         final int b = mNwdPendingPresetBand;
         if (f <= 0) return;
         try {
+            com.example.openradiofm.ui.main.OnlineModeState.get().notePresetTune(f, SystemClock.elapsedRealtime());
             if (mEngine instanceof com.example.openradiofm.data.source.QS6Engine) {
                 ((com.example.openradiofm.data.source.QS6Engine) mEngine).tuneWithBand(f, b);
             } else if (mEngine != null) {
@@ -2214,6 +2219,7 @@ public class RadioMediaService extends MediaBrowserServiceCompat {
             final int currentFreq = getLiveFreqKhzOrDefault(0);
             final int target = resolveSequentialPreset(currentBand, currentFreq, direction);
             if (target <= 0) return false;
+            com.example.openradiofm.ui.main.OnlineModeState.get().notePresetTune(target, SystemClock.elapsedRealtime());
             mEngine.tune(target);
             updateMetadataFromPrefs(target);
             return true;

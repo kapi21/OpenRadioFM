@@ -53,6 +53,9 @@ public interface RadioUiHost {
 
     OnlineStreamManager getOnlineStreamManager();
 
+    /** Cambio de frecuencia aplicado: decide qué hace el stream online (siempre en el hilo principal). */
+    void onTunedFrequencyForStream(int freq);
+
     IRadioServiceAPI getRadioService();
 
     MainActivity.FmMode getFmMode();

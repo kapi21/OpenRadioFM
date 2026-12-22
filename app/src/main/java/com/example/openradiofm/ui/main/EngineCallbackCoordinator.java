@@ -21,6 +21,9 @@ public class EngineCallbackCoordinator implements RadioEngineCallback, RDSManage
             mHost.getRadioSessionController().onFrequencyChanged(freqKhz);
         }
         mHost.handleFrequencyChange(freqKhz);
+        // Modo online: decidir aquí y no solo en la ruta de arriba. El aviso de sesión puede actualizar
+        // mLastFreq antes, y entonces esa ruta descarta el cambio por repetido (seek y volante).
+        mHost.onTunedFrequencyForStream(freqKhz);
         if (mHost.getScanManager() != null && mHost.getScanManager().isScanning()) {
             try { mHost.getScanManager().onScanFrequencyChanged(freqKhz); } catch (Exception ignored) {}
         }

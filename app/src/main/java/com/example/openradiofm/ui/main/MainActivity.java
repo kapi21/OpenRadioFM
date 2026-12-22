@@ -367,7 +367,7 @@ public class MainActivity extends AppCompatActivity implements RadioUiHost {
     android.widget.FrameLayout ivDataActivity; // V16.2: Cloud Data indicator (Wrapper)
     int mActiveDataOps = 0; // V16.2: Concurrent Supabase Operations (StreamingUiCoordinator)
     DataActivityIndicatorManager mDataActivityIndicatorManager;
-    long mLastInternetCheckTime = 0;
+    long mLastInternetCheckTime = -10000;
     boolean mLastInternetCache = false;
 
     // V2.6: Master Guard for refreshRadioStatus
@@ -572,6 +572,7 @@ public class MainActivity extends AppCompatActivity implements RadioUiHost {
                 final int targetIndex = index;
                 final int targetFreq = freq;
                 mPresetManager.preparePresetSelection(index);
+                OnlineModeState.get().notePresetTune(freq, android.os.SystemClock.elapsedRealtime());
                 gotoFreq(freq);
                 // V21.4: Tras pulsar un preset, preparePresetSelection limpia el icono del slot;
                 // refreshRadioStatus no llama a refreshButtons al cambiar solo la frecuencia,
@@ -779,6 +780,7 @@ public class MainActivity extends AppCompatActivity implements RadioUiHost {
 
         if (nextFreq != -1) {
             Log.d(TAG, "Saltando a SIGUIENTE favorito (Secuencial): " + nextFreq);
+            OnlineModeState.get().notePresetTune(nextFreq, android.os.SystemClock.elapsedRealtime());
             gotoFreq(nextFreq);
         } else {
             showToast(getString(R.string.toast_no_other_favorites));
@@ -799,6 +801,7 @@ public class MainActivity extends AppCompatActivity implements RadioUiHost {
 
         if (prevFreq != -1) {
             Log.d(TAG, "Saltando a ANTERIOR favorito (Secuencial): " + prevFreq);
+            OnlineModeState.get().notePresetTune(prevFreq, android.os.SystemClock.elapsedRealtime());
             gotoFreq(prevFreq);
         } else {
             showToast(getString(R.string.toast_no_other_favorites));
@@ -3384,6 +3387,12 @@ public class MainActivity extends AppCompatActivity implements RadioUiHost {
     @Override
     public OnlineStreamManager getOnlineStreamManager() {
         return mOnlineStreamManager;
+    }
+
+    @Override
+    public void onTunedFrequencyForStream(int freq) {
+        // Síncrono si ya estamos en el hilo principal.
+        runOnUiThread(() -> StreamingUiCoordinator.onFrequencyChanged(this, freq));
     }
 
     // --- RadioUiHost (Fase 0 refactor 5.2.0.MCU) ---

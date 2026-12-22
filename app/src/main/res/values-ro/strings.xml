@@ -357,6 +357,7 @@
     <string name="toast_no_other_favorites">No other saved favorites</string>
     <string name="toast_returning_fm">Returning to FM radio…</string>
     <string name="toast_stream_searching">Looking for streaming link…</string>
+    <string name="toast_online_waiting">No connection: waiting for internet…</string>
     <string name="toast_stream_starting">Starting online radio…</string>
     <string name="toast_stream_unavailable">Streaming not available for this station</string>
     <string name="toast_station_load_error">Error loading station data</string>
